@@ -4,8 +4,14 @@ The README quotes a few headline numbers. This page is the other half: a sample 
 corpus those numbers come from, so you can judge the source rather than take the claims.
 
 Every item below is a real entry in [`agent-knowledge/references/`](../agent-knowledge/references/),
-quoted as it appears there, with its citation key. The corpus is **1,766 numbered entries across
-25 files**. Nothing here was written for this page.
+quoted as it appears there, with its citation key. Nothing here was written for this page.
+
+The corpus grows, so count it rather than trusting a number on a page:
+
+```bash
+ls agent-knowledge/references/learnings-*.md | wc -l                 # files
+grep -hE '^[0-9]+\. ' agent-knowledge/references/learnings-*.md | wc -l   # entries
+```
 
 Instance details — cluster names, project ids, service names — are genericized to
 `<placeholders>` on the way out of the private harness this is derived from. The measurements are not.

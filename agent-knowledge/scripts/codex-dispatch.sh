@@ -5,7 +5,7 @@
 # role prompt + the standard hive preamble, giving Claude-style delegation.
 #
 # Single source of truth: the role definitions in <AGENTS_DIR>/<name>.md are
-# harness-neutral in their body (they reference shared-protocols-core.md + bd), so
+# harness-neutral in their body (they reference core/protocols/*.md + bd), so
 # we reuse them directly and strip the Claude-only YAML frontmatter. A Codex-only
 # override may be placed in <CODEX_AGENTS_DIR>/<name>.md (takes priority).
 #
@@ -139,8 +139,9 @@ ROLE_BODY="$(awk 'NR==1 && /^---[[:space:]]*$/{f=1; next} f && /^---[[:space:]]*
 
 PREAMBLE="## Standard preamble
 - Run \`bd prime --memories-only\` first to load the shared hive memory.
-- Read $KNOWLEDGE_HOME/shared-protocols-core.md for shared protocols (or equivalent),
-  and $KNOWLEDGE_HOME/code-quality.md before writing code.
+- Read the shared protocols in core/protocols/ before starting, and
+  core/protocols/code-quality.md before writing code. If this install keeps them
+  elsewhere, they are under $KNOWLEDGE_HOME.
 - Search prior art: knowledge-search.sh <keywords>; cite [learnings-<file>.md#<N>].
 - Prefix verbose read-only shell with rtk. Never prefix mutating or piped commands.
 - Before finishing, persist non-obvious findings: bd remember \"<insight>\" --key <domain>/<category>/<topic>.
