@@ -11,6 +11,8 @@ them as key + body. rank() and tokenize() are corpus-agnostic either way.
 
 Usage: bm25-search.py [-n N] [--json] [--files] [--verdict] <query terms...>
        bm25-search.py --docs-json --pairs [-n N] <query terms...> < docs.json
+       bm25-search.py --index-rows <index.md> <query terms...>
+       bm25-search.py --pattern <query terms...>
        bm25-search.py --skipped
 """
 
@@ -26,6 +28,10 @@ HOME_DIR = os.environ.get("HARNESS_HOME") or os.path.expanduser("~/.agent-knowle
 REFS_DIR = os.environ.get("HARNESS_REFS") or os.path.join(HOME_DIR, "references")
 ORGS_DIR = os.environ.get("HARNESS_ORGS") or os.path.join(HOME_DIR, "orgs")
 ENTRY_RE = re.compile(r"^(\d+)\. ")
+# `\[?` because an index row names its file as a markdown link: | [`path`](path) | ...
+INDEX_ROW_RE = re.compile(r"\| *\[?\x60([^\x60]+)\x60")
+INDEX_LINK_RE = re.compile(r"\x60[^\x60]*\.(?:md|sh|py|json)\x60")
+RANKED_PREFIXES = ("learnings-", "playbook-")
 # Matched on the ORIGINAL text: lowercasing first kills camel_parts()'s boundary.
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*")
 CAMEL_RE = re.compile(r"[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+")
@@ -79,43 +85,105 @@ def doc_key(path):
     return rel if rel.startswith("orgs/") else os.path.basename(path)
 
 
+def knowledge_files():
+    """[(path, ranked_candidate)] for every on-disk file the search answers for.
+
+    corpus() partitions exactly this list, so `ranked + skipped` is the on-disk set
+    by construction rather than by two globs that have to be kept in step.
+    """
+    out = []
+    if os.path.isdir(REFS_DIR):
+        for f in sorted(os.listdir(REFS_DIR)):
+            if f.endswith(".md"):
+                out.append((os.path.join(REFS_DIR, f), f.startswith(RANKED_PREFIXES)))
+    if os.path.isdir(ORGS_DIR):
+        for org in sorted(os.listdir(ORGS_DIR)):
+            d = os.path.join(ORGS_DIR, org)
+            if os.path.isdir(d):
+                out += [(os.path.join(d, f), True) for f in sorted(os.listdir(d))
+                        if f.endswith(".md")]
+    return out
+
+
+def entries(lines):
+    """[(number, text)]: an entry runs from its `N. ` line to the next one or to
+    the next heading, and its continuation lines are part of it."""
+    out = []
+    num, buf = None, []
+    for line in lines:
+        m = ENTRY_RE.match(line)
+        if m:
+            if num:
+                out.append((num, " ".join(buf)))
+            num, buf = m.group(1), [line.strip()]
+        elif num is None:
+            continue
+        elif line.startswith("#"):
+            out.append((num, " ".join(buf)))
+            num, buf = None, []
+        elif line.strip():
+            buf.append(line.strip())
+    if num:
+        out.append((num, " ".join(buf)))
+    return out
+
+
 def corpus(skipped=None):
-    """Every numbered entry, as (citation, text). One entry is one line.
+    """Every numbered entry, as (citation, text), continuation lines included.
 
     Files with no citable entries are collected into `skipped` when a list is
     passed, so the caller can fall back to a text match instead of dropping them.
     """
-    paths = []
-    refs = REFS_DIR
-    if os.path.isdir(refs):
-        paths += [os.path.join(refs, f) for f in sorted(os.listdir(refs))
-                  if f.startswith("learnings-") and f.endswith(".md")]
-    orgs = ORGS_DIR
-    if os.path.isdir(orgs):
-        for org in sorted(os.listdir(orgs)):
-            d = os.path.join(orgs, org)
-            if os.path.isdir(d):
-                paths += [os.path.join(d, f) for f in sorted(os.listdir(d))
-                          if f.endswith(".md")]
     docs = []
-    for p in paths:
-        try:
-            with open(p, encoding="utf-8") as fh:
-                lines = fh.readlines()
-        except OSError:
-            continue
-        nums = [ENTRY_RE.match(l) for l in lines]
-        seen = [int(m.group(1)) for m in nums if m]
+    for p, candidate in knowledge_files():
+        ents = []
+        if candidate:
+            try:
+                with open(p, encoding="utf-8") as fh:
+                    ents = entries(fh.readlines())
+            except OSError:
+                ents = []
+        nums = [n for n, _ in ents]
         # A repeated number means a procedural list, not entries: `#N` is ambiguous.
-        if not seen or len(set(seen)) != len(seen):
+        if not nums or len(set(nums)) != len(nums):
             if skipped is not None:
                 skipped.append(p)
             continue
         key = doc_key(p)
-        for line, m in zip(lines, nums):
-            if m:
-                docs.append(("%s#%s" % (key, m.group(1)), line.rstrip("\n")))
+        docs += [("%s#%s" % (key, n), t) for n, t in ents]
     return docs
+
+
+def index_rows(path, query):
+    """Curated-index rows scored by how many query terms they own, best first.
+
+    Shares tokenize() with the ranker, so `kube` cannot score against `kubectl`.
+    """
+    q = list(dict.fromkeys(tokenize(query)))
+    if not q:
+        return [], 0
+    rows = []
+    try:
+        fh = open(path, encoding="utf-8")
+    except OSError:
+        return [], len(q)
+    with fh:
+        for line in fh:
+            if not line.startswith("| "):
+                continue
+            mm = INDEX_ROW_RE.match(line)
+            if not mm:
+                continue
+            # Score the row's OWN name and prose, never its LINK columns: a row that
+            # merely links to learnings-terraform.md must not score on "terraform".
+            own = mm.group(1)
+            rest = INDEX_LINK_RE.sub(" ", line[mm.end():])
+            toks = set(tokenize(own + " " + rest))
+            hits = sum(1 for t in q if t in toks)
+            if hits:
+                rows.append((hits, own))
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    return rows, len(q)
 
 
 def json_docs(fh):
@@ -188,7 +256,8 @@ def rank(query, docs, limit):
 def main():
     args = sys.argv[1:]
     limit, as_json, by_file, docs_json, pairs = 12, False, False, False, False
-    list_skipped = verdict = False
+    list_skipped = verdict = as_pattern = False
+    index_path = None
     rest = []
     while args:
         a = args.pop(0)
@@ -202,6 +271,10 @@ def main():
             docs_json = True
         elif a == "--pairs":
             pairs = True
+        elif a == "--pattern":
+            as_pattern = True
+        elif a == "--index-rows" and args:
+            index_path = args.pop(0)
         elif a == "--skipped":
             list_skipped = True
         elif a == "--verdict":
@@ -214,8 +287,21 @@ def main():
         print("\n".join(sk))
         return 0
     if not rest:
-        print("\n".join(__doc__.strip().splitlines()[-3:]), file=sys.stderr)
+        print("\n".join(__doc__.strip().splitlines()[-5:]), file=sys.stderr)
         return 2
+    if as_pattern:
+        toks = list(dict.fromkeys(tokenize(" ".join(rest))))
+        if not toks:
+            return 1
+        print("|".join(toks))
+        return 0
+    if index_path:
+        rows, nq = index_rows(index_path, " ".join(rest))
+        best = rows[0][0] if rows else 0
+        for h, f in rows[:8]:
+            if h == best or h >= 2:
+                print("  %d/%d terms  %s" % (h, nq, f))
+        return 0
     bodies = {}
     if docs_json:
         docs = json_docs(sys.stdin)
