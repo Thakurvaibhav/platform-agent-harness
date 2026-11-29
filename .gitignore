@@ -34,6 +34,7 @@ agent-knowledge/metrics/learning-citations.jsonl
 agent-knowledge/metrics/learning-reads.json
 agent-knowledge/metrics/learning-reads.jsonl
 agent-knowledge/metrics/search-queries.jsonl
+agent-knowledge/metrics/learning-gate-unmeasurable.jsonl
 
 # Session checkpoints written by the PreCompact hook (session-derived, never committed)
 agent-knowledge/pre-compact/
