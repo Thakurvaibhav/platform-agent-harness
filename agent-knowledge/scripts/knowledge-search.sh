@@ -54,7 +54,18 @@ if [ $# -eq 0 ]; then
 fi
 
 QUERY="$*"
-PATTERN=$(echo "$QUERY" | tr ' ' '\n' | sed 's/[^a-zA-Z0-9_-]//g' | paste -sd '|' -)
+BM25_BIN="${HARNESS_SCRIPTS:-$(dirname "$0")}/bm25-search.py"
+
+# One tokenizer: the fallback matcher gets the ranker's vocabulary, stopwords gone.
+PATTERN=""
+if [ -x "$BM25_BIN" ]; then
+    PATTERN=$("$BM25_BIN" --pattern $QUERY 2>/dev/null) || PATTERN=""
+fi
+if [ -z "$PATTERN" ]; then
+    # An empty alternation branch, `hook||gate`, matches every line of every file.
+    PATTERN=$(echo "$QUERY" | tr ' ' '\n' | sed 's/[^a-zA-Z0-9_-]//g' \
+                  | grep -v '^$' | paste -sd '|' - || true)
+fi
 
 # A flat `head -N` starves the densest files: rg emits in parallel, arbitrary order.
 emit_ranked() {
@@ -62,7 +73,7 @@ emit_ranked() {
     local any=0 f n ranked
     ranked=$(for f in "$@"; do
                  [ -f "$f" ] || continue
-                 n=$(rg -ic --color=never "$PATTERN" "$f" 2>/dev/null || echo 0)
+                 n=$(rg -icw --color=never "$PATTERN" "$f" 2>/dev/null || echo 0)
                  # if/then, not `[ test ] && printf`: a trailing false test exits
                  # the subshell non-zero under `set -e`.
                  if [ "${n:-0}" -gt 0 ]; then printf '%s\t%s\n' "$n" "$f"; fi
@@ -78,7 +89,7 @@ emit_ranked() {
         [ -n "$f" ] || continue
         any=1
         # No -C1: an entry is one long line, and its leading "N." IS the citation.
-        rg -inH --color=never -m "$per_file" "$PATTERN" "$f" 2>/dev/null \
+        rg -inHw --color=never -m "$per_file" "$PATTERN" "$f" 2>/dev/null \
             | sed "s|$HOME_DIR/||" \
             | awk -F: 'BEGIN{OFS=":"}
                  { path=$1; line=$2; $1=""; $2=""; text=substr($0,3);
@@ -97,7 +108,6 @@ emit_ranked() {
 # bm25 ranks ENTRIES, so a hit is already citable; the ripgrep file ranking is also
 # the automatic fallback when bm25-search.py is missing.
 BM25_MODE=0
-BM25_BIN="${HARNESS_SCRIPTS:-$(dirname "$0")}/bm25-search.py"
 if [ "${SEARCH_BACKEND:-bm25}" = "bm25" ] && [ -x "$BM25_BIN" ]; then
     BM25_MODE=1
 fi
@@ -196,36 +206,15 @@ fi
 echo "### index.md (curated router — start here)"
 echo ""
 if [ -f "$REFS_DIR/index.md" ]; then
-    _idx=$(QP="$PATTERN" python3 - "$REFS_DIR/index.md" <<'PYEOF'
-import os, re, sys
-terms = list(dict.fromkeys(x for x in os.environ["QP"].split("|") if x))
-rows = []
-for line in open(sys.argv[1], encoding="utf-8"):
-    if not line.startswith("| "):
-        continue
-    # \x60 is a backtick: bash 3.2 parses literal backticks inside this heredoc as
-    # command substitution and dies on the unmatched one (macOS /bin/bash).
-    mm = re.match(r"\| *\[?\x60([^\x60]+)\x60", line)
-    if not mm:
-        continue
-    # Score the row's OWN name and prose, never its LINK columns, or a row that merely
-    # links to learnings-terraform.md scores a free hit on "terraform".
-    own = mm.group(1)
-    rest = re.sub(r"\x60[^\x60]*\.(?:md|sh|py|json)\x60", " ", line[mm.end():])
-    low = (own + " " + rest).lower()
-    hits = sum(1 for x in terms if x.lower() in low)
-    if hits:
-        rows.append((hits, own))
-rows.sort(key=lambda r: (-r[0], r[1]))
-best = rows[0][0] if rows else 0
-for h, f in rows[:8]:
-    if h == best or h >= 2:
-        print("  %d/%d terms  %s" % (h, len(terms), f))
-PYEOF
-) || true
+    _idx=""
+    if [ -x "$BM25_BIN" ]; then
+        _idx=$("$BM25_BIN" --index-rows "$REFS_DIR/index.md" $QUERY 2>/dev/null) || _idx=""
+    fi
     if [ -n "$_idx" ]; then
         echo "index rows matching the MOST query terms — the curated answer:"
         printf '%s\n' "$_idx"
+    elif [ ! -x "$BM25_BIN" ]; then
+        echo "(index router unavailable: $BM25_BIN is not executable)"
     else
         echo "(no index row matched — body matches below are unrouted; if one is"
         echo " relevant, its index keywords are missing and should be added)"
@@ -301,7 +290,7 @@ fi
 echo "### reading (external notes)"
 echo ""
 if [ -d "$READING_DIR" ] && ls "$READING_DIR"/*.md >/dev/null 2>&1; then
-    rg -inH --color=never -C1 "$PATTERN" "$READING_DIR"/*.md 2>/dev/null | grep -v "_template.md" | head -40 || echo "(no matches)"
+    rg -inHw --color=never -C1 "$PATTERN" "$READING_DIR"/*.md 2>/dev/null | grep -v "_template.md" | head -40 || echo "(no matches)"
 else
     echo "(no reading notes yet — add with the ingest-reading skill)"
 fi
@@ -311,7 +300,7 @@ echo ""
 if [ -d "$DOCS_DIR" ]; then
     echo "### domain docs"
     echo ""
-    rg -ilH --color=never "$PATTERN" "$DOCS_DIR" 2>/dev/null | head -10 || echo "(no matches in domain docs)"
+    rg -ilHw --color=never "$PATTERN" "$DOCS_DIR" 2>/dev/null | head -10 || echo "(no matches in domain docs)"
     echo ""
 fi
 
