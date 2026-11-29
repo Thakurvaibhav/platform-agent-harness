@@ -24,7 +24,7 @@
 # Base ref, first that resolves: [base-ref] / $BASE_REF, the PR's own baseRefName,
 # origin/HEAD, then `main` with a warning; none resolving aborts without rendering.
 #
-# Exit: 0 rendered, 1 a render failed, 2 usage or unresolvable base.
+# Exit: 0 rendered, 1 a render failed, 2 nothing rendered (usage, base, deps, no values).
 set -uo pipefail
 
 SELF="$(basename "$0")"
@@ -80,10 +80,21 @@ git worktree add -d "$BASE_TREE" "$BASE_SHA" >/dev/null 2>&1 \
 
 # Subcharts must exist in BOTH trees or the base renders empty and every
 # environment reports "new" — a verdict derived from a render that never happened.
-helm dep build "$CHART"            >/dev/null 2>&1
-helm dep build "$BASE_TREE/$CHART" >/dev/null 2>&1
+# A FAILED dep build still renders: helm checks a subchart's presence, not its
+# declared version, so ignoring the exit status yields verdicts from a stale chart.
+helm dep build "$CHART" >/dev/null 2>&1 || {
+  echo "$SELF: helm dep build FAILED for $CHART; its subcharts are missing or stale." >&2
+  echo "$SELF: aborting; no matrix was rendered. Run 'helm dep build $CHART' to see why." >&2
+  exit 2; }
+
 BASE_OK=1
 [ -d "$BASE_TREE/$CHART" ] || BASE_OK=0
+if [ "$BASE_OK" = 1 ]; then
+  helm dep build "$BASE_TREE/$CHART" >/dev/null 2>&1 || {
+    echo "$SELF: helm dep build FAILED for $CHART at base $BASE_SHA; every verdict would come from a stale base." >&2
+    echo "$SELF: aborting; no matrix was rendered." >&2
+    exit 2; }
+fi
 
 # One render pair per environment. Redirect to a file — never pipe a large render
 # through a hook-wrapped command (rtk and friends); it truncates and the loss is silent.
@@ -127,6 +138,12 @@ for vals in "$VALUES_DIR"/*.yaml; do
   while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n 2>/dev/null || sleep 0.2; done
 done
 wait
+
+if [ "$n" -eq 0 ]; then
+  echo "$SELF: NOTHING MATCHED the glob $VALUES_DIR/*.yaml" >&2
+  echo "$SELF: aborting; zero environments rendered, which is not a pass. Expected <name>.yaml directly under that directory (not .yml, not nested; set RENDER_VALUES_DIR if they are nested)." >&2
+  exit 2
+fi
 
 # ------------------------------------------------------------------ report
 printf '\nRender matrix — %s @ %s (base %s via %s, %d environments)\n\n' "$NAME" "${BASE_SHA:0:8}" "$BASE_REF" "$BASE_SRC" "$n"
