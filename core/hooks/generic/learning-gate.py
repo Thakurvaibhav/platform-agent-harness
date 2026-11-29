@@ -38,7 +38,7 @@ that gets noticed, because a hook's stderr reaches nobody.
 
 Metric-record schema: every record carries `"i"`, the item's zero-based position
 within its own transcript, so a lost /tmp marker can no longer inflate a log. The
-writer recovers its position from the log itself, and a reader can dedupe on
+logger recovers its position from the log itself, and a reader can dedupe on
 (transcript, i). Records written without `"i"` are NOT de-dupable: a replayed
 transcript appends its whole history again, so treat any such record as an upper
 bound rather than a count, and never compare volumes across that boundary.
