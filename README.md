@@ -34,7 +34,30 @@ learnings-helm-ci.md#75                    **After bumping a chart's own `versio
 learnings-helm-ci.md#110                   **A committed `Chart.lock` pins dependency METADATA, not tarb [...]
 learnings-argocd.md#93                     **Argo CD registers the Helm dependency repos named in `Chart [...]
 [...]
+### bd memories
+
+(bd memories unavailable)
 ```
+
+One call searched two tiers, not one. The curated entries above are the slow tier; the `bd memories`
+section is the live hive, uncurated and written minutes ago. It is empty here only because a fresh
+clone has no `bd` installed. With one, the same query returns both in the same output:
+
+```console
+$ agent-knowledge/scripts/knowledge-search.sh helm chart dependency version
+[...]
+### bd memories
+
+  helm/lesson/chart-lock-stale
+    Bumping a dependency version in Chart.yaml leaves Chart.lock stale until an update runs, so a
+    chart can render the previous subchart while the diff looks correct.
+  helm/lesson/dep-build-vs-update
+    helm dep build installs from an existing Chart.lock; helm dep update re-resolves and rewrites
+    it. Reaching for build when you meant update silently keeps the old dependency version.
+```
+
+That is the point of the split: a lesson is searchable the moment it is written, long before anyone
+decides whether it is worth promoting into a numbered entry.
 
 Those rows are 150-character excerpts, not the answers: the `#75` line above stops mid-remedy.
 The citation is the handle. Entries are numbered, self-contained and never renumbered, so
@@ -124,9 +147,11 @@ plus a standard preamble: prime the hive, search prior art, cite entries, persis
   ┌─────────────────┐   ┌────────────────────────┐   ┌──────────────────────────┐
   │ learn.sh        │   │ references/*.md        │   │ index.md keyword router  │
   │ bd remember     │──▶│   portable, ships      │──▶│ BM25 over numbered entry │──┐
-  │ fast and messy  │   │ orgs/<org>/*.md        │   │ coverage verdict         │  │
-  └─────────────────┘   │   instance, stays home │   └──────────────────────────┘  │
-          ▲             └────────────────────────┘    result: learnings-X.md#N     │
+  │ the live hive   │   │ orgs/<org>/*.md        │   │ BM25 over the live hive  │  │
+  │ fast and messy  │   │   instance, stays home │   │ coverage verdict         │  │
+  └─────────────────┘   └────────────────────────┘   └──────────────────────────┘  │
+          ▲   └──── searched live, before promotion ─────▶                          │
+          │                                        result: learnings-X.md#N        │
           │               consolidation is manual                                  │
           │               and ask first                                            │
           │                                                                        ▼
@@ -137,7 +162,7 @@ plus a standard preamble: prime the hive, search prior art, cite entries, persis
 ```
 
 `bd` is the fast write path and survives compaction; the numbered files are the slow, curated read
-path. Promotion between them is deliberate and ask first: there is no scheduled runner, because an
+path. Both are read on every search, so nothing has to be promoted before it can be found. Promotion between them is deliberate and ask first: there is no scheduled runner, because an
 automatic pass that silently rewrites the corpus is not something you want to discover afterwards.
 The full compaction and recovery story is in [`LIFECYCLE.md`](LIFECYCLE.md).
 
