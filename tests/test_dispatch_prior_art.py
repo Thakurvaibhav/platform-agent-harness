@@ -196,8 +196,8 @@ class LeavesAlone(SilentCase):
             self.assertSilent(agent("Goal: x", subagent_type=st))
 
     def test_skip_list_is_extensible(self):
-        self.assertSilent(agent("Goal: x", subagent_type="doc-writer"),
-                          env={"DISPATCH_PRIOR_ART_SKIP": "doc-writer,other"})
+        self.assertSilent(agent("Goal: x", subagent_type="doc-agent"),
+                          env={"DISPATCH_PRIOR_ART_SKIP": "doc-agent,other"})
 
     def test_empty_and_whitespace_prompt(self):
         self.assertSilent(agent(""))

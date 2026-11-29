@@ -403,6 +403,17 @@ If there are **zero blocking findings** on a sensitive PR, run one cross-model c
 
 **Required output:** list the spec-derived mutations the suite does **not** assert on. An empty list needs justifying, not asserting — Step 2.8 passing is not evidence this passes.
 
+**Grade every escape; listing one is not grading it.** An escape on a **guard** is **blocking**. A guard is anything in the diff that *decides* rather than describes: the mutation changes who is permitted, which identity is assumed, which resource is selected, or whether bad input is rejected. IAM and trust policies, authn/authz, RBAC, NetworkPolicy, admission policy, secret and token handling, issuer and certificate identity, alert firing conditions. Not a guard: log text, comments, display labels, resource requests, a version string no behaviour reads.
+
+First separate the two cases, because only one of them is about coverage. A mutation whose state the **shipped artifact actually permits** is a defect in the diff, graded under Step 3 with the mutation as its evidence, and neither exit below reaches it. The exits cover the other case: the artifact is right, and the suite would not notice it becoming wrong.
+
+Two narrow exits:
+
+1. **The diff must ship the suite that missed it.** Blocking applies when the PR adds or changes the assertion suite the mutation escaped, which is what puts the fix in THIS diff. Where no such suite exists and the remedy is a harness the repo does not have, it is a **follow-up**: report it, never drop it. `helm lint`, `helm template` and a render-only lint fixture are not assertion suites: they prove a file renders and assert nothing about its content, so nothing can escape them and this rule never fires on them.
+2. **An equivalent mutant is not an escape**, once you show *from the spec* that behaviour cannot change, for example dropping a label from a selector that an enclosing clause already scopes. A green suite is not that proof.
+
+State the consequence as the escape itself: "N tests pass with `<mutation>`, so `<bad state>` ships green". The rule exists because a trust-policy suite a PR itself added passed 8 of 8 with a wildcard permission added and a `Deny` flipped, and both were posted as a suggestion. Step 3.6 may still downgrade one on evidence; blocking is the default, not the conclusion.
+
 ### Step 4: Fix blocking issues, then reply to bot findings
 
 > **`review-only` mode (external PRs): skip Step 4a entirely** — you cannot push to someone else's branch. Report blocking issues in the branded reviews (Step 7.5) instead. Steps 4b (reply to bots), 4c (resolve threads), 5 (CI), and 7/7.5 still apply, except with `Output: brief`, which posts nothing (*Brief output*).
