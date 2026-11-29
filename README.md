@@ -12,6 +12,9 @@ The work it is built for is platform work (Kubernetes, Helm, Argo CD, CI, observ
 protocols are runtime-neutral, with thin adapters for Claude Code, Codex CLI, Aider, Goose,
 OpenCode and Factory Droid.
 
+A visual tour of the same material:
+[thakurvaibhav.github.io/platform-agent-harness](https://thakurvaibhav.github.io/platform-agent-harness/)
+
 ## Try it before you read about it
 
 Needs `git` and `python3` 3.9+. The ranker is standard library only: no index to build, no
