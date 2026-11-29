@@ -75,12 +75,24 @@ jobs:
       # from both and the suite reads green on an unchecked file.
       - name: Python syntax
         run: |
-          python3 -m compileall -q core sanitization tools agent-knowledge
+          python3 -m compileall -q core sanitization tools agent-knowledge tests
           rc=0
           while IFS= read -r f; do
             head -1 "$f" | grep -qE '^#!.*python' || continue
             python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$f" || rc=1
           done < <(find . -name '*.sh' -not -path './.git/*')
+          exit $rc
+
+      # Runs the Python suites only. test_render_matrix.sh needs helm and a git
+      # repo it can branch, and it already skips cleanly without helm, so it is
+      # a local gate rather than an apt install plus a chart toolchain in CI.
+      - name: Regression suites (tests/)
+        run: |
+          rc=0
+          for t in tests/test_*.py; do
+            echo "=== $t ==="
+            python3 "$t" || rc=1
+          done
           exit $rc
 
       - name: Secret scan (gitleaks)
