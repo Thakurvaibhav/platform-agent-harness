@@ -18,14 +18,30 @@ runtime's equivalents — see core/hooks/README.md):
                         one-line reminder (never blocks). Main-session citations
                         are also logged here.
 
-Both paths record two usage signals under ${HARNESS_METRICS:-~/.agent-knowledge/metrics}:
+Both paths record three usage signals under ${HARNESS_METRICS:-~/.agent-knowledge/metrics}:
   * READ frequency (primary) -- per-file counts in learning-reads.json whenever a
     learnings-*.md file is Read. Reads are the truer usage proxy.
   * CITATIONS (secondary) -- per-entry `[learnings-<file>.md#<N>]` counts in
     learning-usage.json when an agent cites an entry.
+  * QUERIES -- the text each knowledge-search was given, in search-queries.jsonl,
+    keyed by transcript so a query joins to the files that session then opened.
 Consolidation uses these ONLY for ranking and gap-detection -- NEVER to prune or
 archive learnings (recall >> precision; a rarely-read entry may hold a critical
 once-a-year gotcha). See templates/commands/consolidate.md.
+
+UNMEASURABLE IS NOT A PASS. A transcript that parses but carries no entry in the
+recognised assistant shape is UNMEASURABLE, not empty: all-zero stats are
+indistinguishable from a worker that did nothing, and zero is the reassuring
+direction. An upstream transcript-format change therefore blocks every worker once
+rather than passing them all silently, and learning-gate-unmeasurable.jsonl is how
+that gets noticed, because a hook's stderr reaches nobody.
+
+Metric-record schema: every record carries `"i"`, the item's zero-based position
+within its own transcript, so a lost /tmp marker can no longer inflate a log. The
+writer recovers its position from the log itself, and a reader can dedupe on
+(transcript, i). Records written without `"i"` are NOT de-dupable: a replayed
+transcript appends its whole history again, so treat any such record as an upper
+bound rather than a count, and never compare volumes across that boundary.
 
 Config (env):
   LEARN_GATE_DISABLE=1     -> no gating/nudging (logging still runs)
@@ -50,6 +66,7 @@ import json
 import os
 import re
 import sys
+import time
 
 METRICS_DIR = os.environ.get(
     "HARNESS_METRICS", os.path.expanduser("~/.agent-knowledge/metrics")
@@ -66,6 +83,8 @@ CIT_LOG = os.path.join(METRICS_DIR, "learning-citations.jsonl")
 USAGE_JSON = os.path.join(METRICS_DIR, "learning-usage.json")
 READS_JSON = os.path.join(METRICS_DIR, "learning-reads.json")
 READS_LOG = os.path.join(METRICS_DIR, "learning-reads.jsonl")
+QUERY_LOG = os.path.join(METRICS_DIR, "search-queries.jsonl")
+UNMEASURABLE_LOG = os.path.join(METRICS_DIR, "learning-gate-unmeasurable.jsonl")
 CIT_RE = re.compile(r"(?:orgs/[\w.\-]+/[\w.\-]+|learnings-[\w.\-]+)\.md#P?\d+[a-z]?")
 LEARN_FILE_RE = re.compile(r"learnings-[\w.\-]+\.md")
 # Org files live outside REFS_DIR without the `learnings-` prefix. Match only in
@@ -94,6 +113,7 @@ ROUTER_FILE_RE = re.compile(
 # A search *for* a filename is not a read of it: `grep 'learnings-foo.md' *.md`
 # looks for the name inside other files, and counting it ranks phantoms.
 SEARCH_RE = re.compile(r"\b(?:grep|rg|ag|ack|fgrep|egrep)\b")
+KSEARCH_RE = re.compile(r"knowledge-search\.sh\s+([^\"'|;&\n]{2,160})")
 QUOTED_RE = re.compile(r"""'[^']*'|"[^"]*\"""")
 TMP = "/tmp"
 
@@ -171,10 +191,17 @@ def learnings_reads_in_cmd(cmd):
 
 
 def parse_transcript(path):
-    """Single pass: tally tool use, mutations, persistence, citations, and reads."""
+    """Single pass: tally tool use, mutations, persistence, citations, and reads.
+
+    Returns (stats, matched), where `matched` counts entries carrying the recognised
+    assistant shape, or None if the file could not be read. A caller that treats
+    matched == 0 as an empty transcript has reintroduced the pass-on-unmeasurable bug.
+    """
     tool_uses = mutations = commits_prs = bd_remembers = learnings_writes = 0
+    matched = 0
     citations = []
     learnings_reads = []  # files read (for read-frequency tracking)
+    queries = []  # the text each knowledge-search was given
     try:
         with open(path) as f:
             lines = f.readlines()
@@ -190,6 +217,7 @@ def parse_transcript(path):
         content = o.get("message", {}).get("content", []) if isinstance(o.get("message"), dict) else []
         if not isinstance(content, list):
             continue
+        matched += 1
         for b in content:
             if not isinstance(b, dict):
                 continue
@@ -231,6 +259,16 @@ def parse_transcript(path):
                         bd_remembers += 1
                     if re.search(r"\bgit commit\b", cmd) or "gh pr create" in cmd:
                         commits_prs += 1
+                    # knowledge-search.sh spans every learnings file: one layer consult.
+                    if "knowledge-search.sh" in cmd:
+                        learnings_reads.append("knowledge-search.sh")
+                        # `grep -n knowledge-search.sh AGENTS.md` mentions the script,
+                        # it does not run it: the same trap the read counter guards.
+                        for qm in ([] if SEARCH_RE.search(cmd)
+                                   else KSEARCH_RE.finditer(cmd)):
+                            q = re.split(r"\s+[0-9]?[<>]", qm.group(1))[0].strip().strip("\"'")
+                            if q:
+                                queries.append(q)
                     # Shell reads (cat/less/awk/...), per file. Skip persist commands:
                     # a `bd remember` body QUOTES a filename as a citation, not a read.
                     if not is_persist:
@@ -239,85 +277,101 @@ def parse_transcript(path):
         "tool_uses": tool_uses, "mutations": mutations, "commits_prs": commits_prs,
         "bd_remembers": bd_remembers, "learnings_writes": learnings_writes,
         "citations": citations, "learnings_reads": learnings_reads,
-    }
+        "queries": queries,
+    }, matched
+
+
+def logged_floor(log_path, transcript):
+    """How many items this transcript already contributed, read back from the log.
+
+    max(record count, highest `i` + 1) because a record written without a position
+    carries none: counting those by volume over-estimates an already-replayed
+    transcript, and over-estimating can only suppress an append, never cause one.
+    """
+    n = hi = 0
+    try:
+        with open(log_path) as f:
+            for line in f:
+                try:
+                    o = json.loads(line)
+                except (json.JSONDecodeError, ValueError):
+                    continue
+                if not isinstance(o, dict) or o.get("transcript") != transcript:
+                    continue
+                n += 1
+                if isinstance(o.get("i"), int):
+                    hi = max(hi, o["i"] + 1)
+    except OSError:
+        return 0
+    return max(n, hi)
+
+
+def log_growth(path, items, source, marker_key, log_path, field, usage_path=None,
+               extra=None):
+    """Append the items of this transcript that are not in `log_path` yet.
+
+    The /tmp marker is a cache, not the source of truth: when it is missing the
+    position is recovered from the log, because treating a lost marker as position
+    zero replays the whole transcript and silently inflates every downstream count.
+    """
+    if os.environ.get("LEARN_METRICS_DISABLE") == "1" or not items:
+        return
+    transcript = os.path.basename(path)
+    h = hashlib.sha1(path.encode()).hexdigest()[:12]
+    marker = os.path.join(TMP, f"learn-{marker_key}-{h}.json")
+    try:
+        with open(marker) as f:
+            already = int(json.load(f).get("n", 0))
+    except (OSError, json.JSONDecodeError, ValueError):
+        already = logged_floor(log_path, transcript)
+    new = list(enumerate(items))[already:]
+    if not new:
+        return
+    try:
+        os.makedirs(METRICS_DIR, exist_ok=True)
+        with open(log_path, "a") as f:
+            for i, item in new:
+                rec = {field: item, "i": i, "source": source, "transcript": transcript}
+                if extra:
+                    rec.update(extra)
+                f.write(json.dumps(rec) + "\n")
+        if usage_path:
+            usage = {}
+            try:
+                with open(usage_path) as f:
+                    usage = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                usage = {}
+            if not isinstance(usage, dict):
+                usage = {}
+            for _, item in new:
+                usage[item] = int(usage.get(item, 0)) + 1
+            with open(usage_path, "w") as f:
+                json.dump(usage, f, indent=2, sort_keys=True)
+        with open(marker, "w") as f:
+            json.dump({"n": len(items)}, f)
+    except OSError as e:
+        _warn("could not log %s: %s" % (field, e))
 
 
 def log_new_citations(path, citations, source):
-    """Log only citations not yet logged for this transcript (dedupe on growth)."""
-    if os.environ.get("LEARN_METRICS_DISABLE") == "1" or not citations:
-        return
-    h = hashlib.sha1(path.encode()).hexdigest()[:12]
-    marker = os.path.join(TMP, f"learn-cited-{h}.json")
-    already = 0
-    try:
-        with open(marker) as f:
-            already = int(json.load(f).get("n", 0))
-    except (OSError, json.JSONDecodeError, ValueError):
-        pass
-    new = citations[already:]
-    if not new:
-        return
-    try:
-        os.makedirs(METRICS_DIR, exist_ok=True)
-        with open(CIT_LOG, "a") as f:
-            for c in new:
-                f.write(json.dumps({"cite": c, "source": source,
-                                    "transcript": os.path.basename(path)}) + "\n")
-        usage = {}
-        try:
-            with open(USAGE_JSON) as f:
-                usage = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            usage = {}
-        if not isinstance(usage, dict):
-            usage = {}
-        for c in new:
-            usage[c] = int(usage.get(c, 0)) + 1
-        with open(USAGE_JSON, "w") as f:
-            json.dump(usage, f, indent=2, sort_keys=True)
-        with open(marker, "w") as f:
-            json.dump({"n": len(citations)}, f)
-    except OSError:
-        pass
+    """Secondary telemetry: `[learnings-<file>.md#<N>]` citations, for ranking only."""
+    log_growth(path, citations, source, "cited", CIT_LOG, "cite", USAGE_JSON)
+
+
+def log_new_queries(path, queries, source):
+    """The text each knowledge-search was given, keyed by transcript.
+
+    The transcript is the join key: it pairs a query with the files that session
+    went on to open, which is the only ground truth about whether a ranking helped.
+    """
+    log_growth(path, queries, source, "query", QUERY_LOG, "q",
+               extra={"backend": os.environ.get("SEARCH_BACKEND", "default")})
 
 
 def log_learnings_reads(path, reads, source):
-    """Log per-file read counts for read-frequency tracking (primary usage signal)."""
-    if os.environ.get("LEARN_METRICS_DISABLE") == "1" or not reads:
-        return
-    h = hashlib.sha1(path.encode()).hexdigest()[:12]
-    marker = os.path.join(TMP, f"learn-reads-{h}.json")
-    already = 0
-    try:
-        with open(marker) as f:
-            already = int(json.load(f).get("n", 0))
-    except (OSError, json.JSONDecodeError, ValueError):
-        pass
-    new = reads[already:]
-    if not new:
-        return
-    try:
-        os.makedirs(METRICS_DIR, exist_ok=True)
-        with open(READS_LOG, "a") as f:
-            for r in new:
-                f.write(json.dumps({"file": r, "source": source,
-                                    "transcript": os.path.basename(path)}) + "\n")
-        usage = {}
-        try:
-            with open(READS_JSON) as f:
-                usage = json.load(f)
-        except (OSError, json.JSONDecodeError):
-            usage = {}
-        if not isinstance(usage, dict):
-            usage = {}
-        for r in new:
-            usage[r] = int(usage.get(r, 0)) + 1
-        with open(READS_JSON, "w") as f:
-            json.dump(usage, f, indent=2, sort_keys=True)
-        with open(marker, "w") as f:
-            json.dump({"n": len(reads)}, f)
-    except OSError:
-        pass
+    """Per-file read counts: the PRIMARY usage signal, for ranking and gap-detection."""
+    log_growth(path, reads, source, "read", READS_LOG, "read", READS_JSON)
 
 
 def handle_subagent_stop(data, stats):
@@ -419,13 +473,34 @@ def subagent_transcript(data):
     return data.get("transcript_path", ""), "subagent-fallback"
 
 
-def handle_unmeasurable(data, path):
+def record_unmeasurable(data, path, cause):
+    """Durable count of gate blindness.
+
+    A transcript-format change makes `unrecognised` fire for every worker at once,
+    and the stderr warning reaches no one; this file is what makes that visible.
+    """
+    if os.environ.get("LEARN_METRICS_DISABLE") == "1":
+        return
+    try:
+        os.makedirs(METRICS_DIR, exist_ok=True)
+        with open(UNMEASURABLE_LOG, "a") as f:
+            f.write(json.dumps({"cause": cause, "ts": int(time.time()),
+                                "transcript": os.path.basename(path),
+                                "session": data.get("session_id", "")}) + "\n")
+    except OSError:
+        pass
+
+
+def handle_unmeasurable(data, path, cause):
     """A gate that could not measure must not render as a pass."""
-    _warn(f"could not read sub-agent transcript {path!r} -- capture is unverified")
+    _warn(f"sub-agent transcript {path!r} is {cause} -- capture is unverified")
+    record_unmeasurable(data, path, cause)
     if os.environ.get("LEARN_GATE_DISABLE") == "1" or data.get("stop_hook_active"):
         return
+    detail = ("could NOT read your transcript" if cause == "unreadable" else
+              "read your transcript but recognised none of its entries")
     reason = (
-        "The learning-capture gate could NOT read your transcript "
+        f"The learning-capture gate {detail} "
         f"({path or 'no path in payload'}), so it cannot tell whether you persisted "
         "anything -- do not read that as a pass. If you discovered anything non-obvious, "
         "persist it NOW with `agent-knowledge/scripts/learn.sh \"<insight>\" "
@@ -447,19 +522,25 @@ def main():
         path, source = subagent_transcript(data)
     else:
         path, source = data.get("transcript_path", ""), "main"
-    stats = parse_transcript(path) if path and os.path.isfile(path) else None
-    if stats is None:
+    parsed = parse_transcript(path) if path and os.path.isfile(path) else None
+    if parsed is None:
         if event == "SubagentStop":
-            handle_unmeasurable(data, path)
+            handle_unmeasurable(data, path, "unreadable")
+        sys.exit(0)
+    stats, matched = parsed
+    # The main path has a legitimate zero (first prompt of a session), so only the
+    # gate treats "nothing recognised" as blindness; falling through costs nothing.
+    if matched == 0 and event == "SubagentStop":
+        handle_unmeasurable(data, path, "unrecognised")
         sys.exit(0)
 
-    if event == "SubagentStop":
-        log_new_citations(path, stats["citations"], source)
+    if event in ("SubagentStop", "UserPromptSubmit"):
         log_learnings_reads(path, stats["learnings_reads"], source)
+        log_new_queries(path, stats["queries"], source)
+        log_new_citations(path, stats["citations"], source)
+    if event == "SubagentStop":
         handle_subagent_stop(data, stats)
     elif event == "UserPromptSubmit":
-        log_new_citations(path, stats["citations"], source)
-        log_learnings_reads(path, stats["learnings_reads"], source)
         handle_main_prompt(data, path, stats)
     sys.exit(0)
 
