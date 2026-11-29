@@ -1,135 +1,254 @@
-# Platform Agent Harness
+# platform-agent-harness
 
 [![gates](https://github.com/Thakurvaibhav/platform-agent-harness/actions/workflows/ci.yml/badge.svg)](https://github.com/Thakurvaibhav/platform-agent-harness/actions/workflows/ci.yml) [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-**Turn a CLI coding agent into a coordinated platform engineering teammate.**
+A coding agent starts every session knowing nothing the last one learned. This repo is the part
+that remembers: a corpus of findings written to be quoted mid-task, a search that hands back one
+entry instead of a pile of files, and hooks that stop a sub-agent once when it finishes
+substantive work having captured nothing, and nudge a main session whose work has outrun what it
+wrote down.
 
-A runtime-neutral behavioural spec and coordination protocol for agents doing Kubernetes, Helm,
-ArgoCD, CI and observability work. Most agent setups stop at "give it a system prompt". This is
-everything around the prompt: dispatch, memory that survives compaction, a second opinion on risky
-PRs, and safe-by-default command policy.
+The work it is built for is platform work (Kubernetes, Helm, Argo CD, CI, observability). The
+protocols are runtime-neutral, with thin adapters for Claude Code, Codex CLI, Aider, Goose,
+OpenCode and Factory Droid.
 
-Runs under [Claude Code](https://code.claude.com/), [Codex CLI](https://developers.openai.com/codex/cli),
-[Factory Droid](https://factory.ai/), [OpenCode](https://opencode.ai/), [Goose](https://block.github.io/goose/)
-and [Aider](https://aider.chat/).
+## Try it before you read about it
 
-**[Read the illustrated overview](https://thakurvaibhav.github.io/platform-agent-harness/)**, which
-has the diagrams this README deliberately does not.
+Needs `git` and `python3` 3.9+. The ranker is standard library only: no index to build, no
+embedding service, no network call. The shell wrapper around it shells out to `ripgrep` for the
+text-match sections and `bd memories` for the hive section. Without ripgrep those sections report
+no matches rather than an error; without `bd` the hive section says it is unavailable. The ranked
+entries need neither.
 
-## Install
-
-```bash
-# 1. The three tools the harness composes
-curl -fsSL https://raw.githubusercontent.com/steveyegge/beads/main/scripts/install.sh | bash   # bd
-pipx install graphify                                                                          # graph
-curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/master/install.sh | bash               # rtk
-
-# 2. Clone it somewhere you can reference
-git clone https://github.com/Thakurvaibhav/platform-agent-harness ~/platform-agent-harness
-export HARNESS=~/platform-agent-harness
-
-# 3. Drop the instruction contract into your infra repo
-cp "$HARNESS/templates/AGENTS.template.md" ./AGENTS.md
-
-# 4. Initialise task state and build a repo graph
-bd init && bd prime
-graphify . --no-viz
-
-# 5. Wire your runtime
-cat "$HARNESS/adapters/<your-runtime>/README.md"
+```console
+$ git clone https://github.com/Thakurvaibhav/platform-agent-harness
+$ cd platform-agent-harness
+$ agent-knowledge/scripts/knowledge-search.sh helm chart dependency version
+## Knowledge Search: helm chart dependency version
+[...]
+  3/4 terms  agent-knowledge/references/learnings-helm-ci.md
+  2/4 terms  agent-knowledge/references/learnings-argocd.md
+  2/4 terms  domain-packs/helm-essentials/README.md
+[...]
+learnings-helm-ci.md#75                    **After bumping a chart's own `version` or a dependency versi [...]
+learnings-helm-ci.md#110                   **A committed `Chart.lock` pins dependency METADATA, not tarb [...]
+learnings-argocd.md#93                     **Argo CD registers the Helm dependency repos named in `Chart [...]
+[...]
 ```
 
-Fill in the placeholders in `AGENTS.md` (cluster naming, repo conventions, contacts) and you are
-running. Each adapter README carries a file-mapping table, copy commands and verification steps.
+Those rows are 150-character excerpts, not the answers: the `#75` line above stops mid-remedy.
+The citation is the handle. Entries are numbered, self-contained and never renumbered, so
+`grep -n '^75\. ' agent-knowledge/references/learnings-helm-ci.md` returns that same entry whole,
+and an agent can cite `[learnings-helm-ci.md#75]` in a PR comment, a handoff or a dispatch prompt
+for the next session to follow. What ships today:
 
-Running Grafana? `brew install grafana/grafana/gcx && gcx skills install --all` adds 18
-observability skills to `~/.agents/skills/`. Nothing is vendored here.
+```console
+$ grep -hE '^[0-9]+\. ' agent-knowledge/references/learnings-*.md | wc -l
+    2650
+```
 
-## What you get
+2,650 entries across 30 topic files, written during real work rather than for a corpus. A sample,
+quoted with citations you can open, is in [`docs/evidence.md`](docs/evidence.md).
 
-| | Count | Where |
-| --- | --- | --- |
-| Specialist sub-agents | 8 | [`core/agents/`](core/agents/) |
-| Canonical protocols | 11 | [`core/protocols/`](core/protocols/) |
-| Executable skills | 16 | [`skills/`](skills/) |
-| Runtime adapters | 6 | [`adapters/`](adapters/) |
-| Domain packs | 3 | [`domain-packs/`](domain-packs/) |
-| Hooks | 10 | [`core/hooks/`](core/hooks/) |
-| Worked examples | 2 | [`examples/`](examples/) |
-| Curated learnings | 25 files, 1,766 entries | [`agent-knowledge/references/`](agent-knowledge/references/) |
+## What is actually different about it
 
-Plus [`templates/`](templates/) for the instruction contract and the dispatch, handoff and
-validation shapes; [`tools/`](tools/) one-pagers; and [`sanitization/`](sanitization/), a
-pre-publish gate over trufflehog, gitleaks and a local denylist.
+### Two tiers, and only one of them travels
 
-## How it fits together
+Method goes in `references/`: how a tool behaves when its docs are silent, how a gate fails open,
+what an upgrade actually breaks. Facts about one estate go in `orgs/<org>/`: cluster registries,
+account ids, inventories, and every "metric X does not exist" claim. The rule that decides which
+is which is [`core/protocols/knowledge-tiers.md`](core/protocols/knowledge-tiers.md).
 
-`AGENTS.md` is the contract every agent reads at birth: routing rules, safety defaults, memory
-keys. From there three things carry state between sessions.
+That split is what makes the corpus publishable at all. This repo carries the portable tier and
+the *shape* of the instance tier ([`agent-knowledge/orgs/README.md`](agent-knowledge/orgs/README.md)),
+and no org directory. It is also what makes the corpus outlive a job: you keep the method and
+retire the estate. `ACTIVE_ORG` labels where new writes go and is forbidden from narrowing a read,
+so a previous estate stays searchable instead of becoming dead weight.
 
-**Specialist sub-agents** take scoped work, one job each, with explicit "when NOT to invoke"
-boundaries. **[`bd`](https://github.com/steveyegge/beads)** holds tasks, comments and durable
-memories, so a compaction costs nothing. **[`agent-knowledge/`](agent-knowledge/)** is a
-hand-curated markdown knowledge base that agents read *before* they grep the repo, in the shape of
-[Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f).
+### Retrieval, not a context dump
 
-That knowledge splits in two, which is what makes the harness survive a job change: a **portable
-tier** (`references/`, method and tool behaviour) and an **instance tier**
-([`agent-knowledge/orgs/<org>/`](agent-knowledge/orgs/), cluster registries and anything true of one estate). One switch in
-[`agent-knowledge/env.sh`](agent-knowledge/env.sh) moves every machine path and the active org. See
-[`core/protocols/knowledge-tiers.md`](core/protocols/knowledge-tiers.md) and the runbook at
+Three layers, cheapest first. A hand-maintained keyword router
+([`agent-knowledge/references/index.md`](agent-knowledge/references/index.md)) answers the intent
+hooks that appear nowhere in the prose. BM25 over *individual numbered entries*
+([`agent-knowledge/scripts/bm25-search.py`](agent-knowledge/scripts/bm25-search.py), stdlib) ranks
+within the files, because a file-level match count has no IDF and no length normalisation and lets
+the largest file win queries it has nothing to do with. Then a coverage verdict: when the best hit
+covers too little of the query, the result is labelled a gap in the corpus rather than dressed up
+as an answer, and `--quiet-weak` prints nothing at all for callers that did not ask a question.
+
+### Hooks that enforce, instead of instructions that ask
+
+"Remember to capture what you learned" is a line every agent eventually skips. These are checks
+with exit codes:
+
+- [`core/hooks/generic/learning-gate.py`](core/hooks/generic/learning-gate.py) blocks a sub-agent's
+  stop, once, when it edited files or opened a PR and persisted nothing. It also records which
+  learnings get read and cited, which drives consolidation ranking and gap detection, and never
+  pruning.
+- [`core/hooks/generic/discipline.py`](core/hooks/generic/discipline.py) holds three gates behind
+  one interface: comment volume (including function docstrings, or the essay just moves), added
+  test lines against added production lines, and PR body length.
+- A gate that cannot resolve its diff base exits `2`, not `0`. A gate that could not measure must
+  never read as a pass.
+
+The PR body gate, both directions, with nothing installed:
+
+```console
+$ printf 'Fixes TICKET-1\n\nBumps the chart.\n' > /tmp/pr-body.md
+$ core/hooks/generic/discipline.py pr-body --file /tmp/pr-body.md ; echo "exit=$?"
+pr-body-discipline: clean (2/40 visible lines)
+exit=0
+$ seq 60 > /tmp/long-pr-body.md
+$ core/hooks/generic/discipline.py pr-body --file /tmp/long-pr-body.md ; echo "exit=$?"
+pr-body-discipline: 60 visible lines, ceiling is 40 (over by 20)
+[...]
+exit=1
+```
+
+Prove a gate can fail before you trust it. Feed it a case built to trip it, then a clean control.
+A threshold that has never fired has not been shown capable of firing.
+
+### One protocol set, several runtimes
+
+[`adapters/`](adapters/) carries the wiring per runtime: which file each one reads, where agents,
+skills and hooks live, and what to verify afterwards. Nothing under `core/`, `skills/` or
+`domain-packs/` is allowed to assume a runtime.
+[`agent-knowledge/scripts/codex-dispatch.sh`](agent-knowledge/scripts/codex-dispatch.sh) gives
+Codex CLI sub-agent parity by wrapping `codex exec` with the same role file Claude Code loads,
+plus a standard preamble: prime the hive, search prior art, cite entries, persist before finishing.
+
+## The loop
+
+```
+      capture                     curate                        retrieve
+  ┌─────────────────┐   ┌────────────────────────┐   ┌──────────────────────────┐
+  │ learn.sh        │   │ references/*.md        │   │ index.md keyword router  │
+  │ bd remember     │──▶│   portable, ships      │──▶│ BM25 over numbered entry │──┐
+  │ fast and messy  │   │ orgs/<org>/*.md        │   │ coverage verdict         │  │
+  └─────────────────┘   │   instance, stays home │   └──────────────────────────┘  │
+          ▲             └────────────────────────┘    result: learnings-X.md#N     │
+          │               consolidation is manual                                  │
+          │               and ask first                                            │
+          │                                                                        ▼
+          │   ┌──────────────────────────────────────┐          ┌──────────────────────────┐
+          └───│ learning-gate.py on sub-agent stop:  │◀─────────│ agent works the task,    │
+              │ worked, captured nothing? blocked    │          │ citing what it found     │
+              └──────────────────────────────────────┘          └──────────────────────────┘
+```
+
+`bd` is the fast write path and survives compaction; the numbered files are the slow, curated read
+path. Promotion between them is deliberate and ask first: there is no scheduled runner, because an
+automatic pass that silently rewrites the corpus is not something you want to discover afterwards.
+The full compaction and recovery story is in [`LIFECYCLE.md`](LIFECYCLE.md).
+
+## Quickstart
+
+**The knowledge layer on its own.** It is usable without the rest of the repo.
+
+```bash
+cp -r agent-knowledge "$HOME/.agent-knowledge"
+cp config.template "$HOME/.agent-knowledge/config.sh"     # then edit it
+echo '. "$HOME/.agent-knowledge/env.sh"' >> ~/.zshrc
+
+~/.agent-knowledge/env.sh --config                        # what resolved, and from where
+~/.agent-knowledge/scripts/knowledge-search.sh istio mtls health check
+~/.agent-knowledge/scripts/learn.sh "<insight>" k8s/lesson/<topic>
+~/.agent-knowledge/scripts/drift-check.sh                 # staleness, index gaps, dead links
+```
+
+`config.sh` is gitignored, so a public checkout never carries one estate's paths, and `env.sh`
+ships generic defaults only. Capture (`learn.sh`) needs [`bd`](https://github.com/steveyegge/beads);
+search works without it. [`agent-knowledge/README.md`](agent-knowledge/README.md) is the full
+reference, including the known limits.
+
+**The whole harness in your infra repo.**
+
+```bash
+cp templates/AGENTS.template.md /path/to/your-repo/AGENTS.md
+cat adapters/<your-runtime>/README.md                     # file mapping, hooks, verification
+```
+
+Then fill in the placeholders (cluster naming, repo conventions, contacts) and translate
+[`installation/command-denylist.md`](installation/command-denylist.md) into your runtime's
+permission format. Tool list and version checks:
+[`installation/prerequisites.md`](installation/prerequisites.md). Setting up a second estate:
 [`installation/new-org-setup.md`](installation/new-org-setup.md).
 
-Agents are required to feed it back. Every non-trivial task ends on a completion checklist that
-persists findings and flags contradictions, and the [handoff report](templates/handoff-report.template.md) has a mandatory
-`## Knowledge updates` section that must say what changed or say `None.`
-Canonical: [`core/protocols/bd-and-memory.md`](core/protocols/bd-and-memory.md).
+Safe by default, and worth checking before you point an agent at anything live: no mutating
+Kubernetes verbs, no `helm install` / `upgrade` / `uninstall` / `rollback`, no pushes to the
+default branch (resolved per repo from `origin/HEAD`, never assumed to be `main`), no force push
+to a protected branch. Examples and templates use synthetic placeholders only, `<cluster-a>` and
+`<cluster-b>`. Canonical:
+[`core/protocols/safety-and-handoff.md`](core/protocols/safety-and-handoff.md).
 
-The compaction and recovery loop is documented end to end in [`LIFECYCLE.md`](LIFECYCLE.md).
+## What is in here
 
-## Why it pays off
+| Path | What it holds |
+| --- | --- |
+| [`agent-knowledge/`](agent-knowledge/) | The knowledge home: both tiers, the search and capture scripts, usage telemetry. Standalone. |
+| [`core/protocols/`](core/protocols/) | 11 canonical protocols: delegation, memory, knowledge tiers, safety, PR review, code quality. |
+| [`core/agents/`](core/agents/) | 8 specialist roles with scoped responsibilities and explicit constraints. |
+| [`core/hooks/`](core/hooks/) | The gates above, plus compaction checkpointing and `rtk` prefixing. [Details](core/hooks/README.md). |
+| [`skills/`](skills/) | 16 executable playbooks: PR creation, Helm upgrade, alert triage, design, claim verification. |
+| [`adapters/`](adapters/) | Per-runtime wiring, one directory each, with a verification section. |
+| [`templates/`](templates/) | The instruction contract, plus dispatch, handoff and validation shapes. |
+| [`domain-packs/`](domain-packs/), [`examples/`](examples/), [`tools/`](tools/) | Three pattern packs, two worked end-to-end stories, one-pagers for the external CLIs. |
+| [`installation/`](installation/), [`sanitization/`](sanitization/) | Prerequisites, denylist, new org setup; the pre-publish secret and denylist gate. |
 
-- **~70x fewer tokens** for architecture questions, via [Graphify](https://github.com/safishamsi/graphify)
-  graph queries instead of linear file reads.
-- **60 to 90% compression** on verbose CLI output, via [`rtk`](https://github.com/rtk-ai/rtk), with
-  no workflow change.
-- **3x+ wall-clock** on N-cluster validation, via parallel dispatch
-  ([`core/protocols/parallel-dispatch.md`](core/protocols/parallel-dispatch.md)).
-- **A second model reviews every risky PR**, and never sees the first one's findings
-  ([`core/protocols/pr-review-loop.md`](core/protocols/pr-review-loop.md)).
-- **Design before code**: requirements lock, constraint inventory, candidate shapes, a multi-model
-  judge panel ([`core/protocols/design-framework.md`](core/protocols/design-framework.md)).
+An illustrated overview with more diagrams:
+[thakurvaibhav.github.io/platform-agent-harness](https://thakurvaibhav.github.io/platform-agent-harness/).
 
-**[Where these numbers come from](docs/evidence.md)**, quoted from the harness's own corpus with
-citations you can open, including the ones that say a claim is unmeasurable at the sample size it
-was taken from.
+## How it stays honest
 
-## What this is not
+CI runs this repo's own gates against this repo
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): format and index integrity, every
+learnings file indexed, entry numbering unique per file, shell and Python syntax dispatched on the
+shebang rather than the extension, ShellCheck at error level, and a gitleaks scan. Two of them you
+can run right now:
 
-- Not a documentation library. Every file is loaded by an agent in a real session, or it goes.
-- Not org-specific. Cluster names, ticket prefixes and internal URLs are redacted; the patterns are not.
-- Not a fork of any runtime. One instruction contract loads under all six, through the adapters.
+```console
+$ python3 sanitization/check-format.py . && python3 sanitization/check-index.py .
+format ok
+index ok
+```
 
-## Safety defaults
+The repository's own gates are covered by regression suites in [`tests/`](tests/); run them all with `bash tests/run-all.sh`. CI runs the Python suites on pull requests and on pushes to `main`.
 
-- No mutating Kubernetes verbs (`apply`, `create`, `delete`, `patch`, `replace`, `edit`, `scale`, `rollout`).
-- No `helm install`, `upgrade`, `uninstall` or `rollback`.
-- No pushes to the default or protected branch, resolved per repo with
-  `git symbolic-ref refs/remotes/origin/HEAD` and never assumed to be `main`. No force-push to a
-  protected branch.
-- Read-only by default. Runtime denylists pin the rest ([`installation/command-denylist.md`](installation/command-denylist.md)).
-- Examples and templates use synthetic placeholders only: `<cluster>`, `<service>`, `<TICKET-KEY>`.
+Before publishing anything derived from the corpus, [`sanitization/prepublish-checklist.md`](sanitization/prepublish-checklist.md)
+adds trufflehog, gitleaks and a local denylist of your real names. The denylist seed itself is
+gitignored, which is why that step stays local and cannot run in CI.
+
+Measurements in the corpus are reported as measured, including the ones that conclude a claim is
+unmeasurable at the sample size it came from. [`docs/evidence.md`](docs/evidence.md) quotes a
+sample so you can judge the source instead of the adjectives.
+
+## Limits, and what this is not
+
+- **This is one person's working harness, published so others can borrow from it.** It is not a
+  product, there is no support, and there is no roadmap. Fork it, take the three ideas you like,
+  throw the rest away.
+- **Ranking is lexical.** No synonyms and no embeddings: a query that shares no vocabulary with an
+  entry will not find it. Most of why the curated keyword router exists is to compensate.
+- **The coverage verdict judges the top hit only**, so a query answered jointly by three mid-ranked
+  entries can still be labelled a gap.
+- **`bd` is a hard dependency for capture.** Search degrades gracefully without it; `learn.sh` has
+  nowhere to write at all.
+- **The two-tier split is a convention the tooling does not enforce.** Nothing stops you writing a
+  cluster name into `references/`. The pre-publish gate is what catches it, not the search.
+- **The corpus is one estate's experience, sanitized.** Treat an entry as a strong prior to verify,
+  not as a fact about your stack.
 
 ## Licence and credits
 
-[Apache-2.0](LICENSE). The knowledge corpus ships under the same licence as the code. It is
-sanitized production experience, not vendor documentation, and comes without warranty like
-everything else here.
+[Apache-2.0](LICENSE), code and corpus alike, without warranty.
 
-The patterns come from production platform-engineering work; this repo vendors and sanitizes that
-work into a portable kit. The runtimes and tools it composes are upstream open-source projects, listed
-in [`installation/prerequisites.md`](installation/prerequisites.md).
+The knowledge layer is a direct adaptation of
+[Andrej Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f):
+hand-curated plain markdown the model queries on demand, rather than a RAG pipeline over it. The
+CLIs it composes are upstream open source projects, none of them written here:
+[`bd`](https://github.com/steveyegge/beads), [`graphify`](https://github.com/safishamsi/graphify),
+[`rtk`](https://github.com/rtk-ai/rtk) and, optionally, [`gcx`](https://github.com/grafana/gcx).
 
-For the same operating model applied in public, see
-[`Thakurvaibhav/k8s`](https://github.com/Thakurvaibhav/k8s): a GitOps "Platform in a Box" with Argo
-CD App-of-Apps, Envoy Gateway, Prometheus/Thanos, Kyverno and Sealed Secrets.
+For the same operating model applied to infrastructure in public, see
+[`Thakurvaibhav/k8s`](https://github.com/Thakurvaibhav/k8s): a GitOps platform with Argo CD
+App of Apps, Envoy Gateway, Prometheus/Thanos, Kyverno and Sealed Secrets.
