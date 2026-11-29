@@ -28,6 +28,12 @@ jobs:
       - name: Index integrity (sanitization/check-index.py)
         run: python3 sanitization/check-index.py .
 
+      # The index gate validates markdown LINKS. A path named only inside a
+      # script string is checked by nothing, which is how a hook kept printing
+      # a filename this repo does not have.
+      - name: Script path references (sanitization/check-script-paths.py)
+        run: python3 sanitization/check-script-paths.py .
+
       - name: Every learnings file is indexed
         run: |
           missing=0
