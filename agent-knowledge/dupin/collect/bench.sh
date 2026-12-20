@@ -3,8 +3,8 @@
 
 case "${1:-}" in
   meta) echo '{"name":"bench","title":"bd bench","tier":2,"order":25}'; exit 0 ;;
-  run|parse) ;;
-  *) echo "usage: $0 meta|run|parse <tasks.json> [<linear-response.json>]" >&2; exit 2 ;;
+  run|parse|query) ;;
+  *) echo "usage: $0 meta|run|parse <tasks.json> [<linear-response.json>]|query <tasks.json>" >&2; exit 2 ;;
 esac
 
 . "$(dirname "$0")/_lib.bash" || exit 1
@@ -97,6 +97,8 @@ def blocked_ids(live):
     ids = set(t.get("id") for t in live)
     out_ids = set()
     for t in live:
+        if t.get("status") == "blocked":
+            out_ids.add(t.get("id"))
         for d in t.get("dependencies") or []:
             if d.get("type") == "blocks" and d.get("depends_on_id") in ids:
                 out_ids.add(t.get("id"))
@@ -165,17 +167,32 @@ def query_for(idents):
 
 
 def states_from(resp):
+    """(states, error): GraphQL errors arrive with HTTP 200, so they are checked here."""
     states = {}
     for block in (resp.get("data") or {}).values():
         for node in (block or {}).get("nodes") or []:
             states[node["identifier"]] = node
-    return states
+    errs = resp.get("errors") or []
+    return states, ("linear: GraphQL error: %s" % str(errs[0].get("message", ""))[:80] if errs else "")
+
+
+def idents_to_fetch(tasks, refs, now):
+    # Only tickets a row can show, and only the configured team's: the rest of the hive stays local.
+    def renders(t):
+        days = age_days(t.get("closed_at"), now)
+        return t.get("status") != "closed" or (days is not None and days <= CLOSED_WINDOW_DAYS)
+    shown = [t for t in tasks if renders(t)]
+    team = os.environ.get("DUPIN_LINEAR_TEAM", "").strip()
+    idents = set(refs.get(t.get("id")) for t in shown) - {"", None}
+    if TEAM_RE.match(team):
+        idents = set(i for i in idents if i.split("-")[0] == team)
+    return sorted(idents)
 
 
 def fetch_states(idents):
     key = os.environ.get("DUPIN_LINEAR_API_KEY", "")
     if not key or not idents:
-        return {}
+        return {}, ""
     req = urllib.request.Request(
         LINEAR_URL, data=json.dumps({"query": query_for(idents)}).encode(),
         method="POST",
@@ -186,11 +203,9 @@ def fetch_states(idents):
             return states_from(json.load(r))
     except urllib.error.HTTPError as e:
         # Report the status only; never the request. Enrichment, so never fatal.
-        sys.stderr.write("bench: linear HTTP %d: refs shown without state\n" % e.code)
+        return {}, "linear: HTTP %d" % e.code
     except Exception as e:
-        sys.stderr.write("bench: linear unavailable (%s): refs shown without state\n"
-                         % type(e).__name__)
-    return {}
+        return {}, "linear: unavailable (%s)" % type(e).__name__
 
 
 def age_days(ts, now):
@@ -216,7 +231,7 @@ def short(title):
 
 def label_of(tid, title, ident):
     title = " ".join((title or "").split())
-    if ident and title.startswith(ident):
+    if ident and re.match(re.escape(ident) + r"(?![0-9A-Za-z])", title):
         title = title[len(ident):].lstrip(" :-\u2014")
     return ("%s %s" % (tid, short(title))).rstrip()
 
@@ -409,22 +424,26 @@ def build_rows(tasks, refs, states, base, now):
     return rows, [g for g in groups if banded[g["key"]]]
 
 
-if sys.argv[1] == "parse":
+now = datetime.now(timezone.utc)
+if sys.argv[1] in ("parse", "query"):
     with open(sys.argv[2]) as f:
         tasks = json.load(f)
+    refs = refs_of(tasks)
+    if sys.argv[1] == "query":
+        out(idents_to_fetch(tasks, refs, now))
+    states, tracker_err = {}, ""
     if len(sys.argv) > 3:
         with open(sys.argv[3]) as f:
-            states = states_from(json.load(f))
-    else:
-        states = {}
-    refs = refs_of(tasks)
+            states, tracker_err = states_from(json.load(f))
 else:
     tasks = load_tasks()
     refs = refs_of(tasks)
-    states = fetch_states(sorted(set(r for r in refs.values() if r)))
+    states, tracker_err = fetch_states(idents_to_fetch(tasks, refs, now))
 rows, groups = build_rows(tasks, refs, states,
-                          os.environ.get("TRACKER_BASE_URL", ""),
-                          datetime.now(timezone.utc))
+                          os.environ.get("TRACKER_BASE_URL", ""), now)
+if tracker_err:
+    rows.insert(0, {"status": "warn", "label": "Tracker unavailable",
+                    "value": "%s; backlog tickets may show as Ready" % tracker_err})
 res = {"ok": True, "rows": rows}
 if groups:
     res["groups"] = groups
