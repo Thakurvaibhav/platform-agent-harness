@@ -2,7 +2,7 @@
 
 A collector is an executable script at `collect/<name>.sh`. The server discovers
 every `collect/*.sh`, asks each for its `meta`, then calls `run` on a cadence set
-by the collector's own tier. Adding a panel means adding one file here — no
+by the collector's own tier. Adding a panel means adding one file here: no
 server edit, no template edit.
 
 ## Two subcommands
@@ -22,7 +22,7 @@ server edit, no template edit.
     {"status":"ok|warn|crit","label":"…","value":"…","href":"…","urgent":true}
 
 `status` drives the colour band. `label` is the left-hand text, `value` the
-right. `href` is optional — present means the row is clickable. `urgent` is
+right. `href` is optional: present means the row is clickable. `urgent` is
 optional and defaults to false; the summary line at the top of the page is
 built from every row across every panel that sets `urgent: true`, so the bands
 are defined once, here, and never recomputed anywhere else.
@@ -74,7 +74,7 @@ every collector, so they live once in `collect/_lib.bash`:
 Two things keep that file honest. It is deliberately **not** named `*.sh`: that
 glob is how the server finds collectors, and a library is not a panel. And it is
 sourced **after** the meta/run dispatch, so a collector whose library has gone
-missing still answers `meta` — the panel renders and `run` goes red with the
+missing still answers `meta`: the panel renders and `run` goes red with the
 reason, instead of the panel vanishing or quietly showing nothing.
 
 Everything else stays per-collector. A collector is still one file you can run by
@@ -93,10 +93,10 @@ hand, and adding a panel is still adding one file.
   worse than a blank.
 - **bash 3.2.** `/bin/bash` on macOS is 3.2.57. No `declare -A`, no `mapfile`,
   no `${var^^}`, and no literal backticks inside a heredoc nested in `$(...)`
-  (bash 3.2 parses them as command substitution and dies on EOF — use `\x60` in
+  (bash 3.2 parses them as command substitution and dies on EOF: use `\x60` in
   a Python regex, or avoid the nesting).
 - **Python is `/usr/bin/python3`** (3.9.6, stdlib only). Build JSON with it
-  rather than string-concatenating — a label containing a quote must not be able
+  rather than string-concatenating: a label containing a quote must not be able
   to corrupt the payload. Do not assume `jq` exists.
 - **Config comes from two files, both sourced, neither required to exist:**
   `$HOME/.agent-knowledge/env.sh`, then

@@ -1,4 +1,4 @@
-# dupin configuration — EXAMPLE ONLY.
+# dupin configuration: EXAMPLE ONLY.
 #
 # The real file lives at ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf and never
 # ships: it holds an API key. Copy this file there and fill in the placeholders.

@@ -57,7 +57,7 @@ def fail(msg):
 def load_tasks():
     db = os.environ.get("BEADS_DB", "")
     if not db:
-        fail("BEADS_DB not set — add it to ~/.agent-knowledge/env.sh")
+        fail("BEADS_DB not set: add it to ~/.agent-knowledge/env.sh")
     hive = os.path.dirname(db.rstrip("/")) or "/"
     if not os.path.isdir(hive):
         fail("bd: hive directory not found (%s)" % hive)
@@ -186,9 +186,9 @@ def fetch_states(idents):
             return states_from(json.load(r))
     except urllib.error.HTTPError as e:
         # Report the status only; never the request. Enrichment, so never fatal.
-        sys.stderr.write("bench: linear HTTP %d — refs shown without state\n" % e.code)
+        sys.stderr.write("bench: linear HTTP %d: refs shown without state\n" % e.code)
     except Exception as e:
-        sys.stderr.write("bench: linear unavailable (%s) — refs shown without state\n"
+        sys.stderr.write("bench: linear unavailable (%s): refs shown without state\n"
                          % type(e).__name__)
     return {}
 
@@ -217,7 +217,7 @@ def short(title):
 def label_of(tid, title, ident):
     title = " ".join((title or "").split())
     if ident and title.startswith(ident):
-        title = title[len(ident):].lstrip(" :-—")
+        title = title[len(ident):].lstrip(" :-\u2014")
     return ("%s %s" % (tid, short(title))).rstrip()
 
 

@@ -16,7 +16,7 @@ if [ "$1" = parse ]; then
   RESP="${2:-}"
   [ -f "$RESP" ] || { echo "parse: no such file: $RESP" >&2; exit 2; }
 else
-  command -v gh >/dev/null 2>&1 || dupin_fail "gh: not installed — https://cli.github.com"
+  command -v gh >/dev/null 2>&1 || dupin_fail "gh: not installed: https://cli.github.com"
 
   TMP=$(mktemp -d 2>/dev/null) || { TMP="/tmp/dupin-prs.$$"; mkdir -p "$TMP"; }
   trap 'rm -rf "$TMP"' EXIT
@@ -109,7 +109,7 @@ def fail(msg):
 def gh_failed(rc, err):
     low = err.lower()
     if "auth login" in low or "bad credentials" in low or "http 401" in low:
-        return "gh: not authenticated — run gh auth login"
+        return "gh: not authenticated: run gh auth login"
     if "rate limit" in low:
         return "github: rate limited, will retry next poll"
     for n in ("no such host", "dial tcp", "connection refused", "i/o timeout",
@@ -143,7 +143,7 @@ def human_reviews(pr):
         if r.get("state") not in REVIEW_STATES or is_bot(who):
             continue
         # The author's own reviews are how they reply to threads, not a look
-        # from anyone else — and this harness posts under the author's login.
+        # from anyone else, and this harness posts under the author's login.
         if who.get("login") == author or any(m in (r.get("body") or "") for m in MARKERS):
             continue
         latest[who["login"]] = r["state"]
@@ -190,7 +190,7 @@ def failing_check(pr):
             return hit[0], True
         # Rollup says failing but no context named one: too thin to claim required.
         return None if failed else ("checks failing", False)
-    # Required list unknown — this is the only path IGNORE can act on.
+    # Required list unknown: this is the only path IGNORE can act on.
     kept = [n for n in failed if not any(ig in n for ig in IGNORE)]
     if failed and not kept:
         return None

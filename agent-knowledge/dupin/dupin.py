@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dupin — a local situational-awareness dashboard.
+"""dupin: a local situational-awareness dashboard.
 
 Discovers every collector under collect/, polls it on its own tier, and serves the
 aggregate at 127.0.0.1. Stdlib only, /usr/bin/python3 (3.9). The collector contract
@@ -162,7 +162,7 @@ def clean_groups(name, value):
     if value is None:
         return []
     if not isinstance(value, list):
-        log("%s: groups is %s, not a list — ignoring" % (name, type(value).__name__))
+        log("%s: groups is %s, not a list: ignoring" % (name, type(value).__name__))
         return []
     groups = []
     for item in value:
@@ -283,7 +283,7 @@ def build_data():
             if not isinstance(row, dict) or not row.get("urgent"):
                 continue
             # A band the reader chose to collapse cannot also be demanding attention
-            # right now — enforced here so no collector can get it wrong.
+            # right now: enforced here so no collector can get it wrong.
             group = row.get("group")
             if (not isinstance(group, str) or group not in hidden) \
                     and not muted(panel["name"], row):
@@ -347,7 +347,7 @@ def main():
     if PANELS:
         log("panels: %s" % ", ".join("%s(t%d)" % (p["name"], p["tier"]) for p in PANELS))
     else:
-        log("no usable collectors in %s — serving an empty dashboard" % COLLECT_DIR)
+        log("no usable collectors in %s: serving an empty dashboard" % COLLECT_DIR)
     for panel in PANELS:
         _states[panel["name"]] = blank_state()
     load_cache(PANELS)
@@ -366,7 +366,7 @@ def main():
         log("signal %d received, shutting down" % signum)
         stop.set()
         # shutdown() blocks until serve_forever() returns, and this handler runs on the
-        # thread that is serving — calling it inline would deadlock.
+        # thread that is serving: calling it inline would deadlock.
         threading.Thread(target=httpd.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, shutdown)

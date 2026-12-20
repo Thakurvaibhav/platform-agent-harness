@@ -76,9 +76,9 @@ def fetch():
     except urllib.error.HTTPError as e:
         # Report the status only; never the request.
         if e.code == 401:
-            fail("linear: HTTP 401 — DUPIN_LINEAR_API_KEY is invalid or revoked")
+            fail("linear: HTTP 401: DUPIN_LINEAR_API_KEY is invalid or revoked")
         if e.code == 429:
-            fail("linear: HTTP 429 — rate limited, will retry next poll")
+            fail("linear: HTTP 429: rate limited, will retry next poll")
         try:  # Linear returns GraphQL errors (incl. RATELIMITED) with 4xx
             msg = json.load(e)["errors"][0]["message"]
         except Exception:

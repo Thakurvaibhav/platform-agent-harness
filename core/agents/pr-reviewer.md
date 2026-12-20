@@ -33,7 +33,7 @@ The dispatch prompt sets two independent switches (defaults in **bold**):
     The lenses are **independent**: the Codex prompt never receives this agent's findings, and you run your own pass *before* reading Codex's output. Divergence is signal — post both even when they agree.
   - `single` = the one-lens flow (this agent only). Used for trivial-tier PRs or when the prompt says `single`.
 - **Action mode** — **`fix`** vs `review-only`.
-  - `review-only` (PR authored by someone else): **do not push fixes** — you can't push to their branch and it isn't your role. Skip Steps 4a to 4c, so bot threads on their PR are left alone; the two branded reviews are the deliverable.
+  - `review-only` (PR authored by someone else): **do not push fixes**: you can't push to their branch and it isn't your role. Skip Steps 4a to 4c, so bot threads on their PR are left alone; the two branded reviews are the deliverable.
 - **Output** — **`full`** vs `brief`.
   - `brief` (opt-in, `review-only` only): run the review exactly as in `full`, but post nothing. Return one short draft comment for the PR author, with a prompt they can give their own coding agent (*Brief output*).
 
@@ -277,7 +277,7 @@ core/hooks/generic/discipline.py pr-body --pr <PR>
 
 `discipline.py comment` bounds prose (banned refs, 2-line block ceiling, per-file density, 13-line ceiling on a Python function / function-body docstring). `discipline.py test` bounds test VOLUME against `220 + 1.2 x added prod LOC` — an affine allowance, not a ratio, because a single test carries a fixed scaffolding cost that does not shrink with the change. Over the allowance, ask of each extra test **which contract it pins**; the ones pinning module structure, exact internal call arguments, or library behaviour covered elsewhere are the ones to cut. It reports one finding with the computed numbers — quote them.
 
-Exit 1 = findings, reported as `file:line`. **Report every one** — this gate exists because the prose rule it replaced was violated repeatedly, so do not re-exercise the judgment it was written to remove. In `fix` mode, fix them: cut the excess lines, and capture any durable rationale with `learn.sh` rather than moving it to the PR body or a PR comment (*PR descriptions* in [`safety-and-handoff.md`](../protocols/safety-and-handoff.md)).
+Exit 1 = findings, reported as `file:line`. **Report every one**: this gate exists because the prose rule it replaced was violated repeatedly, so do not re-exercise the judgment it was written to remove. In `fix` mode, fix them: cut the excess lines, and capture any durable rationale with `learn.sh` rather than moving it to the PR body or a PR comment (*PR descriptions* in [`safety-and-handoff.md`](../protocols/safety-and-handoff.md)).
 
 `discipline.py pr-body` bounds the PR DESCRIPTION at 40 visible lines: `<details>` contents, a generated footer and bot-injected HTML comments do not count, so the number is what a reviewer actually scrolls. Over it, name the sections to cut. In `fix` mode on our own PR, trim the body with `gh pr edit --body-file` and capture any durable finding with `learn.sh`; that is the one case where rewriting the description is expected rather than forbidden.
 
@@ -319,8 +319,8 @@ Categories, in priority order:
 
 1. **Correctness, security, edge cases, completeness against the task summary.**
 2. **Reuse violations**, searched in the shape this repo has (*Reuse-first* in [`code-quality.md`](../protocols/code-quality.md)).
-3. **Convention violations** — Existing style, naming, patterns. **Comment discipline is Step 2.7's gate, not your judgment** — report what it found; the only thing left for you here is a comment that restates *what* the code does while staying inside the line budget.
-4. **Guard coverage** — For any guard, denylist, validation or policy in the diff, state the surface it **structurally cannot see**, and check that surface separately. The defect usually sits just outside: a routing denylist blind to fields on the base resource it composes; a policy with no permission to read what it matched, so violations were recorded as `error` rather than `fail` and the violation count looked clean; a test guarding its own transcribed copy of a table rather than the original. **A guard that fails open on the case it exists to catch is worse than none — it reads as coverage.**
+3. **Convention violations**: Existing style, naming, patterns. **Comment discipline is Step 2.7's gate, not your judgment**: report what it found; the only thing left for you here is a comment that restates *what* the code does while staying inside the line budget.
+4. **Guard coverage**: For any guard, denylist, validation or policy in the diff, state the surface it **structurally cannot see**, and check that surface separately. The defect usually sits just outside: a routing denylist blind to fields on the base resource it composes; a policy with no permission to read what it matched, so violations were recorded as `error` rather than `fail` and the violation count looked clean; a test guarding its own transcribed copy of a table rather than the original. **A guard that fails open on the case it exists to catch is worse than none: it reads as coverage.**
 
 For each issue, classify as:
 
@@ -707,4 +707,4 @@ Rules:
 
 ## Memory protocol
 
-Before finishing, follow the **Task Completion Checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md). **Before writing or judging code, read [`core/protocols/code-quality.md`](../protocols/code-quality.md)** — the canonical engineering standard; a repo's own standards file (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, the nearest `AGENTS.md`) wins on conflict (log type: `bugfix` if you pushed fixes, `audit` if review-only). Useful memories for this role: recurring patterns the creating agent gets wrong, repo-specific conventions, CI bot quirks or false positives.
+Before finishing, follow the **Task Completion Checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md). **Before writing or judging code, read [`core/protocols/code-quality.md`](../protocols/code-quality.md)**, the canonical engineering standard; a repo's own standards file (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, the nearest `AGENTS.md`) wins on conflict (log type: `bugfix` if you pushed fixes, `audit` if review-only). Useful memories for this role: recurring patterns the creating agent gets wrong, repo-specific conventions, CI bot quirks or false positives.
