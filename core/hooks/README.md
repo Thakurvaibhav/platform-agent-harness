@@ -14,6 +14,9 @@ The end-to-end compaction lifecycle these hooks implement is documented in [`LIF
 | [generic/learning-gate.py](generic/learning-gate.py) | Learning-capture gate; records usage telemetry — reads + citations (see below). |
 | [generic/discipline.py](generic/discipline.py) | The three blocking gates, one tool, selected by first argument. **`comment`**: banned refs, 2-line block ceiling, per-file density, 13-line ceiling on a Python function / function-body docstring. **`test`**: added test LOC within `TEST_FIXED_LINES + MAX_TEST_RATIO x` added prod LOC (defaults `220` and `1.2`). **`pr-body`**: visible non-blank lines within `MAX_BODY_LINES` (default `40`), taking `--file <body>` before `gh pr create`, `--pr <n>` on an open PR, or a body on stdin. |
 
+| [generic/dispatch-prior-art.py](generic/dispatch-prior-art.py) | PreToolUse on the sub-agent dispatch tool: injects the prior-art search paragraph into any brief that lacks it. |
+| [generic/kube-write-guard.py](generic/kube-write-guard.py) | PreToolUse on the shell tool: a `kubectl`/`helm` write must name its context (`--context` / `--kube-context`) and that context must be in `KUBE_WRITE_ALLOWED_CONTEXTS` (comma-separated). Unset or empty denies every write; reads and non-kube commands pass through to the normal permission flow. An allowlisted write is returned as `allow`, so list only disposable dev or sandbox contexts. Wire it as a PreToolUse hook matching the shell tool (`Bash` in Claude Code). |
+
 > The knowledge-home scripts (`knowledge-search.sh`, `drift-check.sh`, `learn.sh`) live in [`agent-knowledge/scripts/`](../../agent-knowledge/scripts/), not here — they belong to the shared knowledge home, not the runtime event hooks.
 
 ## learning-gate.py — capture enforcement + measurement

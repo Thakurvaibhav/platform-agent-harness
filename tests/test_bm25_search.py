@@ -277,6 +277,16 @@ class IndexRouter(unittest.TestCase):
         self.assertEqual(rows[0][0], 3)
         self.assertNotIn("learnings-agent-workflow.md", [f for _h, f in rows])
 
+    def test_rows_below_the_cut_are_listed_not_dropped(self):
+        rows = ("| `learnings-a.md` | helm chart dependency |\n"
+                "| `learnings-b.md` | helm |\n")
+        with open(self.idx, "w") as fh:
+            fh.write(rows)
+        rc, out, _ = run_cli(["--index-rows", self.idx, "helm", "chart", "dependency"])
+        self.assertEqual(rc, 0)
+        self.assertIn("3/3 terms  learnings-a.md", out)
+        self.assertIn("also matching 1+ terms: learnings-b.md", out)
+
     def test_a_link_column_does_not_score_the_row(self):
         rows, _ = bm25.index_rows(self.idx, "terraform")
         self.assertEqual(rows, [])

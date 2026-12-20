@@ -298,9 +298,13 @@ def main():
     if index_path:
         rows, nq = index_rows(index_path, " ".join(rest))
         best = rows[0][0] if rows else 0
+        shown = [f for h, f in rows[:8] if h == best or h >= 2]
         for h, f in rows[:8]:
-            if h == best or h >= 2:
+            if f in shown:
                 print("  %d/%d terms  %s" % (h, nq, f))
+        rest_rows = [f for _h, f in rows if f not in shown]
+        if rest_rows:
+            print("  also matching 1+ terms: %s" % ", ".join(rest_rows))
         return 0
     bodies = {}
     if docs_json:
