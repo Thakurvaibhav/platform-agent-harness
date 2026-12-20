@@ -704,7 +704,7 @@ function renderSummary(data) {
     box.appendChild(el("div", "headline", configured ? "Nothing on the signal" : "Nothing wired up"));
     box.appendChild(el("div", "sub", configured
       ? "Every collector reported in. Nothing is calling."
-      : "No collectors installed — see CONTRACT.md to add one."));
+      : "No collectors installed: see CONTRACT.md to add one."));
     return;
   }
   box.className = "summary attention";
