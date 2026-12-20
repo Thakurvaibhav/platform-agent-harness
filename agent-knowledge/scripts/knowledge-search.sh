@@ -119,11 +119,13 @@ fi
 
 BM25_COVERAGE_FLOOR="${BM25_COVERAGE_FLOOR:-0.40}"
 
-log_miss() {
+# Logs EVERY bm25 search, not only the weak ones: logging misses alone made any
+# rate over this file 100% by construction. `v: 2` marks rows from this regime.
+log_search() {
     Q="$QUERY" HITS="${1:-0}" COV="${2:-0}" WEAK="${3:-0}" METRICS="$HOME_DIR/metrics" \
         BK="${SEARCH_BACKEND:-default}" python3 - <<'MISSEOF' 2>/dev/null || true
 import json, os
-rec = {"q": os.environ["Q"], "source": "knowledge-search", "backend": os.environ["BK"],
+rec = {"v": 2, "q": os.environ["Q"], "source": "knowledge-search", "backend": os.environ["BK"],
        "transcript": "", "hits": int(os.environ["HITS"]),
        "coverage": float(os.environ["COV"]), "weak": os.environ["WEAK"] == "1"}
 path = os.path.join(os.environ["METRICS"], "search-queries.jsonl")
@@ -145,10 +147,8 @@ if [ "$BM25_MODE" = 1 ] && [ "$QMD_MODE" = 0 ]; then
     fi
     _bm_cov="${_bm_cov:-0}"; _bm_hits="${_bm_hits:-0}"
     _bm_weak=$(awk -v c="$_bm_cov" -v f="$BM25_COVERAGE_FLOOR" 'BEGIN{print (c+0 < f+0) ? 1 : 0}')
-    if [ "$_bm_weak" = 1 ]; then
-        log_miss "$_bm_hits" "$_bm_cov" 1
-        if [ "$QUIET_WEAK" = 1 ]; then exit 0; fi
-    fi
+    log_search "$_bm_hits" "$_bm_cov" "$_bm_weak"
+    if [ "$_bm_weak" = 1 ] && [ "$QUIET_WEAK" = 1 ]; then exit 0; fi
 fi
 
 echo "## Knowledge Search: $QUERY"

@@ -82,7 +82,7 @@ such as CURSOR_SUMMARY, and blank lines.
 
 Over the bound, the fix is to CUT: a trailing PR comment is read once, by
 nobody. If the overflow is a durable finding, capture it with learn.sh so it
-reaches the corpus. See *Altitude and voice* in core/protocols/safety-and-handoff.md.
+reaches the corpus. See *PR descriptions* in core/protocols/safety-and-handoff.md.
 
 Env: MAX_BODY_LINES (40)
 
@@ -556,6 +556,7 @@ def check_pr_body(body):
 
     # Bot-injected HTML comment blocks were not written by the author, so they
     # must not consume the budget. A <details> costs the reader its <summary>.
+    body = re.sub(r"<!--\s*([A-Z_]+)\s*-->.*?<!--\s*/\1\s*-->", "", body, flags=re.S)
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     body = re.sub(r"<details.*?</details>", _collapse, body, flags=re.S)
 
@@ -580,7 +581,7 @@ def check_pr_body(body):
         print("  sections: " + " | ".join(h.lstrip("# ").strip() for h in heads))
     print("  Keep: ticket link, what changed, short validation, collapsed <details>.")
     print("  Cut the rest. If it is a durable finding, capture it with learn.sh instead.")
-    print("  Rule: *Altitude and voice* in core/protocols/safety-and-handoff.md")
+    print("  Rule: *PR descriptions* in core/protocols/safety-and-handoff.md")
     return 1
 
 
@@ -641,7 +642,7 @@ the trailing Claude Code / Co-Authored-By / session footer, HTML comments
 including bot-injected blocks, and blank lines.
 
 Over the bound, CUT. If the overflow is a durable finding, capture it with
-learn.sh. See *Altitude and voice* in core/protocols/safety-and-handoff.md.
+learn.sh. See *PR descriptions* in core/protocols/safety-and-handoff.md.
 
 Exit: 0 clean, 1 findings, 2 usage error.
 Env:  MAX_BODY_LINES (default 40)""",
