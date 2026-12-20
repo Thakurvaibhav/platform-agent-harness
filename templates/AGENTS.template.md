@@ -10,7 +10,7 @@ Use this file as the root instruction contract for CLI agents working in platfor
 
 At session start or resume, every agent — main session and sub-agent — does the following before any task work:
 
-1. Read [`core/protocols/code-quality.md`](../core/protocols/code-quality.md) for the canonical coding standards (Assumptions, Simplicity, Reuse-First, Surgical Changes, Comments, Verification, Standing reflexes R1–R4) — the main session and every engineering sub-agent follow it. Read [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md) for constraints, bd workflow, memory taxonomy, and the completion checklist.
+1. Read [`core/protocols/code-quality.md`](../core/protocols/code-quality.md) for the canonical coding standards (Assumptions, Simplicity, Reuse-First, Surgical Changes, Comments, Verification, Standing reflexes R1 to R5): the main session and every engineering sub-agent follow it. Read [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md) for constraints, bd workflow, memory taxonomy, and the completion checklist.
 2. **Knowledge search, first:** run [`agent-knowledge/scripts/knowledge-search.sh`](../agent-knowledge/scripts/knowledge-search.sh) `<3-6 task keywords>`. It routes through both keyword tables of the index, prints the best rows plus an `also matching` list of every other file sharing a term, then ranked entries across bd memories, the portable learnings tier, every org's instance tier, reading notes, and domain docs. Load every file it names whose domain fits.
 3. Read [`agent-knowledge/references/index.md`](../agent-knowledge/references/index.md) in full **only on a miss**: the search printed `no index row matched`, or the task touches a domain none of the named files covers.
 4. Read `agent-knowledge/orgs/<ACTIVE_ORG>/clusters.md` (or your repo's equivalent) before any cluster-scoped decision. Cluster registries, account IDs, and inventories are **instance** knowledge and live in the org tier, never in the portable `references/` tier — see [`core/protocols/knowledge-tiers.md`](../core/protocols/knowledge-tiers.md). If the file is missing or empty, say so; never infer cluster identity from cluster names.
@@ -29,6 +29,7 @@ For the wider operating model (the seven pillars), see [`core/protocols/harness-
 - Run the knowledge search before broad searches so existing knowledge is reused; it routes through `agent-knowledge/references/index.md`.
 - Use `rtk` for simple read-only verbose commands; do not wrap mutating, piped, chained, interactive, or exact-output-sensitive commands, `gh pr diff` (rtk drops whole files from it), or anything whose output IS the evidence.
 - Keep changes surgical and verifiable.
+- **Prior art before proposing (R5):** before proposing a change to, or an alternative for, an existing in-house component or process, run the knowledge search on its names and read why it is the way it is. This applies mid-conversation, not only at task start.
 - Never expose secrets, internal identifiers, cluster names, account IDs, customer names, or private URLs.
 
 ## Harness pillars

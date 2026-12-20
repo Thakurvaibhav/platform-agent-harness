@@ -6,7 +6,7 @@ The single source of truth for task state, durable memory, the compaction lifecy
 
 At the start of every task, every sub-agent must:
 
-1. Read this file (bd workflow, constraints, checklists) and — for engineering work — [`code-quality.md`](code-quality.md) (the canonical coding standards: assumptions, simplicity, reuse-first, surgical changes, comments, verification, reflexes R1–R4).
+1. Read this file (bd workflow, constraints, checklists) and, for engineering work, [`code-quality.md`](code-quality.md) (the canonical coding standards: assumptions, simplicity, reuse-first, surgical changes, comments, verification, reflexes R1 to R5).
 2. **Knowledge search, first:** run [`agent-knowledge/scripts/knowledge-search.sh`](../../agent-knowledge/scripts/knowledge-search.sh) `<3-6 task keywords>`. It routes through both keyword tables of [`index.md`](../../agent-knowledge/references/index.md) (*Topic learnings* for portable method, *Instance tier* for what is true of this estate), printing the best rows and then an `also matching` list of every other file that shares a term, followed by ranked entries from the learnings tier, **every** org's instance tier, bd memories, reading notes and domain docs. Load every file it names whose domain fits your task; when uncertain, load it, because a false positive costs less context than a missed lesson.
 3. **Read [`index.md`](../../agent-knowledge/references/index.md) in full only on a miss:** the search printed `no index row matched`, or your task touches a domain none of the named files covers. On a large corpus, reading the index by default costs tens of thousands of tokens per agent, and search first lost nothing on a recall test once the `also matching` list existed.
 4. Read `agent-knowledge/orgs/<ACTIVE_ORG>/clusters.md` (or the repo equivalent) — the one instance file loaded **by default rather than by keyword match**, because nearly all infrastructure work is cluster-scoped (environment, tenancy, provider, namespaces, enablement). Skip it only for work with no cluster dimension at all, such as pure docs or harness config; the rest of that directory routes through step 2 like everything else. If it is missing or empty, say "no cluster registry for this org" — never infer cluster identity from cluster names ([`knowledge-tiers.md`](knowledge-tiers.md)).
@@ -88,7 +88,7 @@ bd close <id> --reason "<PR created and CI passing>"
 
 ## Code quality principles
 
-Coding guidelines and engineering standards (Assumptions, Simplicity, Reuse-first, Surgical changes, **Comments**, Verification, Standing reflexes R1–R4) are the canonical content of [`code-quality.md`](code-quality.md). Every engineering sub-agent and the main session follows it. It is not restated here.
+Coding guidelines and engineering standards (Assumptions, Simplicity, Reuse-first, Surgical changes, **Comments**, Verification, Standing reflexes R1 to R5) are the canonical content of [`code-quality.md`](code-quality.md). Every engineering sub-agent and the main session follows it. It is not restated here.
 
 ## Git worktree protocol
 
