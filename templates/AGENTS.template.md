@@ -11,8 +11,8 @@ Use this file as the root instruction contract for CLI agents working in platfor
 At session start or resume, every agent — main session and sub-agent — does the following before any task work:
 
 1. Read [`core/protocols/code-quality.md`](../core/protocols/code-quality.md) for the canonical coding standards (Assumptions, Simplicity, Reuse-First, Surgical Changes, Comments, Verification, Standing reflexes R1–R4) — the main session and every engineering sub-agent follow it. Read [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md) for constraints, bd workflow, memory taxonomy, and the completion checklist.
-2. Read [`agent-knowledge/references/index.md`](../agent-knowledge/references/index.md) to discover available reference docs — agents check the index **before** broad searches so existing knowledge is reused, not re-derived.
-3. **Knowledge search** — run [`agent-knowledge/scripts/knowledge-search.sh`](../agent-knowledge/scripts/knowledge-search.sh) `<task keywords>` to find prior art across bd memories, the portable learnings tier, every org's instance tier, reading notes, and domain docs.
+2. **Knowledge search, first:** run [`agent-knowledge/scripts/knowledge-search.sh`](../agent-knowledge/scripts/knowledge-search.sh) `<3-6 task keywords>`. It routes through both keyword tables of the index, prints the best rows plus an `also matching` list of every other file sharing a term, then ranked entries across bd memories, the portable learnings tier, every org's instance tier, reading notes, and domain docs. Load every file it names whose domain fits.
+3. Read [`agent-knowledge/references/index.md`](../agent-knowledge/references/index.md) in full **only on a miss**: the search printed `no index row matched`, or the task touches a domain none of the named files covers.
 4. Read `agent-knowledge/orgs/<ACTIVE_ORG>/clusters.md` (or your repo's equivalent) before any cluster-scoped decision. Cluster registries, account IDs, and inventories are **instance** knowledge and live in the org tier, never in the portable `references/` tier — see [`core/protocols/knowledge-tiers.md`](../core/protocols/knowledge-tiers.md). If the file is missing or empty, say so; never infer cluster identity from cluster names.
 5. If `graphify-out/graph.json` exists in the repo, load it for architecture and dependency questions.
 6. **Drift check** (orchestrator only, at session start/resume) — run [`agent-knowledge/scripts/drift-check.sh`](../agent-knowledge/scripts/drift-check.sh). Surface warnings to the user before starting work. Do not auto-fix without approval.
@@ -26,7 +26,7 @@ For the wider operating model (the seven pillars), see [`core/protocols/harness-
 - Prefer specialist sub-agents for specialist work.
 - Query `graphify-out/graph.json` before broad repo exploration when it exists.
 - Use `bd` for task state, comments, dependencies, and durable memory.
-- Check `agent-knowledge/references/index.md` before broad searches so existing knowledge is reused.
+- Run the knowledge search before broad searches so existing knowledge is reused; it routes through `agent-knowledge/references/index.md`.
 - Use `rtk` for simple read-only verbose commands; do not wrap mutating, piped, chained, interactive, or exact-output-sensitive commands, `gh pr diff` (rtk drops whole files from it), or anything whose output IS the evidence.
 - Keep changes surgical and verifiable.
 - Never expose secrets, internal identifiers, cluster names, account IDs, customer names, or private URLs.
@@ -70,9 +70,10 @@ bd comments <id>
 bd comments add <id> "<status>"
 bd remember "<self-contained learning>" --key <repo>/<category>/<topic>
 bd close <id> --reason "<reason>"
+bd defer <id>     # not workable yet: keeps it off `bd ready`
 ```
 
-Avoid commands that open an editor (e.g. `bd edit`).
+Avoid commands that open an editor (e.g. `bd edit`). A task waiting on an external backlog or on work with no bd issue goes in deferred right after `bd create`; writing "blocked" in its description does not keep it off `bd ready`.
 
 ## Learning capture (enforced)
 
@@ -125,6 +126,14 @@ Every non-trivial sub-agent run ends with:
 ## Open questions / follow-ups
 - <items or "None.">
 ```
+
+## Peer sweep (optional, several agent sessions at once)
+
+If you run several agent sessions side by side in [herdr](https://herdr.dev), one session can track the others: [`agent-knowledge/scripts/peer-sweep.sh`](../agent-knowledge/scripts/peer-sweep.sh) prints one line per peer, reading panes in a subprocess so a roster costs lines rather than screens. Default shows only peers needing attention (context above `PEER_CTX_WARN`, default 80%, background tasks, or working); `--all` lists everyone.
+
+- Reconcile the sweep against the runtime's own session list: the sweep sees only local panes. Name any peer it could not read rather than omitting it.
+- Read freely, interrupt rarely. Reading a pane is invisible to the peer; messaging it costs its context and the user's attention.
+- Persist who owns what (`bd remember --key harness/peer/<name>`) so the answer survives your own compaction.
 
 ## Sanitization rule
 

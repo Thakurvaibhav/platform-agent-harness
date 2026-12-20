@@ -7,8 +7,8 @@ The single source of truth for task state, durable memory, the compaction lifecy
 At the start of every task, every sub-agent must:
 
 1. Read this file (bd workflow, constraints, checklists) and — for engineering work — [`code-quality.md`](code-quality.md) (the canonical coding standards: assumptions, simplicity, reuse-first, surgical changes, comments, verification, reflexes R1–R4).
-2. Read [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) to discover what exists. It carries **two keyword tables and you must scan both** — *Topic learnings* for portable method, *Instance tier* for what is true of this estate. Load every file in either table whose keywords overlap your task. When uncertain, load it: a false positive costs less context than a missed lesson.
-3. **Knowledge search** — run [`agent-knowledge/scripts/knowledge-search.sh`](../../agent-knowledge/scripts/knowledge-search.sh) `<2-3 task keywords>` to find prior art across bd memories, the portable learnings tier, **every** org's instance tier, reading notes, and domain docs simultaneously. This catches matches that keyword-only `bd memories <term>` would miss.
+2. **Knowledge search, first:** run [`agent-knowledge/scripts/knowledge-search.sh`](../../agent-knowledge/scripts/knowledge-search.sh) `<3-6 task keywords>`. It routes through both keyword tables of [`index.md`](../../agent-knowledge/references/index.md) (*Topic learnings* for portable method, *Instance tier* for what is true of this estate), printing the best rows and then an `also matching` list of every other file that shares a term, followed by ranked entries from the learnings tier, **every** org's instance tier, bd memories, reading notes and domain docs. Load every file it names whose domain fits your task; when uncertain, load it, because a false positive costs less context than a missed lesson.
+3. **Read [`index.md`](../../agent-knowledge/references/index.md) in full only on a miss:** the search printed `no index row matched`, or your task touches a domain none of the named files covers. On a large corpus, reading the index by default costs tens of thousands of tokens per agent, and search first lost nothing on a recall test once the `also matching` list existed.
 4. Read `agent-knowledge/orgs/<ACTIVE_ORG>/clusters.md` (or the repo equivalent) — the one instance file loaded **by default rather than by keyword match**, because nearly all infrastructure work is cluster-scoped (environment, tenancy, provider, namespaces, enablement). Skip it only for work with no cluster dimension at all, such as pure docs or harness config; the rest of that directory routes through step 2 like everything else. If it is missing or empty, say "no cluster registry for this org" — never infer cluster identity from cluster names ([`knowledge-tiers.md`](knowledge-tiers.md)).
 5. **Drift check** (orchestrator only, at session start/resume) — run [`agent-knowledge/scripts/drift-check.sh`](../../agent-knowledge/scripts/drift-check.sh). If warnings are found, surface them to the user before starting work.
 
@@ -17,6 +17,7 @@ Non-engineering sub-agents (`task-planner`, `tool-researcher`): read Constraints
 ## bd context & coordination
 
 - **At task start**: `bd prime` loads workflow context, persistent memories, and ready tasks. Session-start hooks run this automatically.
+- **One shared hive.** `BEADS_DB` (resolved by [`agent-knowledge/env.sh`](../../agent-knowledge/env.sh)) pins the canonical store, so `bd` resolves to it from any directory. Never `bd init` inside a repo: it creates a second, empty database that agents then write to by accident.
 - **If assigned a bd task**: `bd comments <id>` to read prior agent notes. On completion: `bd comments add <id> "PR #XXXX merged. Validated on <env>. Next: ..."`.
 - **On reusable insight**: `bd remember "<insight>" --key <repo>/<prefix>/<topic>`. Memories must be self-contained — what was done, what remains, bd task IDs, external ticket keys, blockers.
 
@@ -71,7 +72,6 @@ The first slot is a **domain**, usually the repo, but any stable one works — u
 ## bd task workflow
 
 ```bash
-bd init --prefix <repo>           # one-time per repo
 bd prime                          # at session start (auto via hook)
 bd ready                          # find your next unblocked task
 bd update <id> --claim
@@ -83,6 +83,8 @@ bd close <id> --reason "<PR created and CI passing>"
 ```
 
 **Never** use `bd edit` — it opens `$EDITOR` and blocks non-interactive agents. Use `bd update <id> --title/--description/--notes` instead.
+
+**A task that is not workable yet goes in deferred:** `bd defer <id>` right after `bd create`, when its external ticket sits in a backlog or it waits on work that has no bd issue. `bd ready` lists every open task with no bd dependency, so "Backlog" or "blocked by <TICKET-KEY>" written in the description does not keep it off `bd ready` or a dashboard's Ready list. When the blocker has a bd issue, link it with `bd dep add <blocked> <blocker> --type blocks` instead.
 
 ## Code quality principles
 
@@ -151,7 +153,7 @@ Run before creating a PR. Domain-specific checks add to this.
 1. **Formatting**: no trailing blank lines, single trailing newline, `yamlfmt --lint` passes on changed YAML.
 2. **Helm validation**: `helm dep build`, `helm lint`, `helm template` succeed on every chart you modified.
 3. **No secrets in diff**: `git diff` shows no credentials, tokens, API keys.
-4. **PR description**: external ticket link and rationale (WHY, not just WHAT).
+4. **PR description**: external ticket link, what changed, short validation, **≤ 40 rendered lines**. Overflow is cut, not moved to a PR comment (*PR descriptions* in [`safety-and-handoff.md`](safety-and-handoff.md)); check with [`discipline.py pr-body`](../hooks/generic/discipline.py).
 5. **PR title**: Conventional Commits + ticket key, matching the head commit subject (see *PR titles* above).
 6. **Mechanical gates**: [`discipline.py comment`](../hooks/generic/discipline.py) and [`discipline.py test`](../hooks/generic/discipline.py) both exit 0 against the branch diff. Both are blocking before push.
 
@@ -175,7 +177,7 @@ After any tool/chart is deployed or enabled on a cluster, validate:
 
 ## Learnings protocol (short form)
 
-Learnings live in [`agent-knowledge/references/learnings-*.md`](../../agent-knowledge/references/), not in agent configs. Agents discover relevant files via [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) at startup (step 2) — no hardcoded lists in agent configs. Additionally, `bd memories` (step 3) contain operational knowledge that may not yet be in learnings files. The system as a whole (index + log + learnings) follows [Andrej Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern; full rules and the `bd remember` → numbered-learning promotion path are in [`agent-knowledge/references/README.md`](../../agent-knowledge/references/README.md).
+Learnings live in [`agent-knowledge/references/learnings-*.md`](../../agent-knowledge/references/), not in agent configs. Agents discover relevant files at startup through the knowledge search, which routes via [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) (startup steps 2 and 3), with no hardcoded lists in agent configs. Additionally, `bd memories` (step 3) contain operational knowledge that may not yet be in learnings files. The system as a whole (index + log + learnings) follows [Andrej Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern; full rules and the `bd remember` → numbered-learning promotion path are in [`agent-knowledge/references/README.md`](../../agent-knowledge/references/README.md).
 
 **Primary write path:** Immediate ingest to learnings files when trigger conditions are met (see Knowledge Ingest below). `bd remember` for operational state and uncertain findings. Periodic consolidation catches stragglers and runs cross-link lint.
 
@@ -224,7 +226,7 @@ This gate is no longer convention-only — it is backed by [`core/hooks/generic/
 
 Before finishing any non-trivial task:
 
-1. **bd remember** — operational state (mandatory):
+1. **Persist what is reusable** (mandatory): `bd remember` for operational state, or a `learnings-*.md` entry per *Memory routing* above (one store per fact), or log the one-line "No ingestible insight" reason.
    ```bash
    bd remember "<self-contained insight>" --key <repo>/<prefix>/<topic>
    ```

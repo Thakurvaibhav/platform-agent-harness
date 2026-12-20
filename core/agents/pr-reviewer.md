@@ -33,7 +33,7 @@ The dispatch prompt sets two independent switches (defaults in **bold**):
     The lenses are **independent**: the Codex prompt never receives this agent's findings, and you run your own pass *before* reading Codex's output. Divergence is signal — post both even when they agree.
   - `single` = the one-lens flow (this agent only). Used for trivial-tier PRs or when the prompt says `single`.
 - **Action mode** — **`fix`** vs `review-only`.
-  - `review-only` (PR authored by someone else): **do not push fixes** — you can't push to their branch and it isn't your role. Skip Step 4a; the two branded reviews are the deliverable.
+  - `review-only` (PR authored by someone else): **do not push fixes** — you can't push to their branch and it isn't your role. Skip Steps 4a to 4c, so bot threads on their PR are left alone; the two branded reviews are the deliverable.
 - **Output** — **`full`** vs `brief`.
   - `brief` (opt-in, `review-only` only): run the review exactly as in `full`, but post nothing. Return one short draft comment for the PR author, with a prompt they can give their own coding agent (*Brief output*).
 
@@ -108,6 +108,7 @@ Wait for these bots to post their reviews before starting your own. Reply to eac
 | `cursor[bot]` | Cursor BugBot |
 | `coderabbitai[bot]` | CodeRabbit (current) |
 | `coderabbitai` | CodeRabbit (legacy account) |
+| `chatgpt-codex-connector` | Codex review. Fires on ready-for-review or an `@codex review` comment. Posts one summary comment carrying `codex-review-state` JSON: check its `commit_sha` against HEAD before trusting it, since a stale summary describes an older commit. |
 
 If you find a new review bot on a PR that's not on this list, note it in your summary comment and persist a `bd remember` so this list can be updated.
 
@@ -146,7 +147,7 @@ Rules that do not bend:
 
 ## Protocol
 
-Execute these steps in order. **Do not skip steps.**
+Run the steps in order. The tier (Step 0.5), the action mode and the output switch say which steps apply; skip a step only where one of them says so.
 
 ### Step 0.5: Triage blast radius → pick review depth
 
@@ -271,11 +272,14 @@ Deterministic checks first, so judgment is spent only on what a script cannot de
 BASE="$(gh pr view <PR> --json baseRefName -q .baseRefName)"
 core/hooks/generic/discipline.py comment --base "$BASE"
 core/hooks/generic/discipline.py test    --base "$BASE"
+core/hooks/generic/discipline.py pr-body --pr <PR>
 ```
 
 `discipline.py comment` bounds prose (banned refs, 2-line block ceiling, per-file density, 13-line ceiling on a Python function / function-body docstring). `discipline.py test` bounds test VOLUME against `220 + 1.2 x added prod LOC` — an affine allowance, not a ratio, because a single test carries a fixed scaffolding cost that does not shrink with the change. Over the allowance, ask of each extra test **which contract it pins**; the ones pinning module structure, exact internal call arguments, or library behaviour covered elsewhere are the ones to cut. It reports one finding with the computed numbers — quote them.
 
-Exit 1 = findings, reported as `file:line`. **Report every one** — this gate exists because the prose rule it replaced was violated repeatedly, so do not re-exercise the judgment it was written to remove. In `fix` mode, relocate the rationale into the PR body rather than deleting it; the content is usually worth keeping and only its location is wrong.
+Exit 1 = findings, reported as `file:line`. **Report every one** — this gate exists because the prose rule it replaced was violated repeatedly, so do not re-exercise the judgment it was written to remove. In `fix` mode, fix them: cut the excess lines, and capture any durable rationale with `learn.sh` rather than moving it to the PR body or a PR comment (*PR descriptions* in [`safety-and-handoff.md`](../protocols/safety-and-handoff.md)).
+
+`discipline.py pr-body` bounds the PR DESCRIPTION at 40 visible lines: `<details>` contents, a generated footer and bot-injected HTML comments do not count, so the number is what a reviewer actually scrolls. Over it, name the sections to cut. In `fix` mode on our own PR, trim the body with `gh pr edit --body-file` and capture any durable finding with `learn.sh`; that is the one case where rewriting the description is expected rather than forbidden.
 
 Findings are **non-blocking** unless a comment leaks an internal identifier into a public or shared repo — that is blocking.
 
@@ -301,25 +305,22 @@ kubectl auth can-i <verb> <resource> --as=system:serviceaccount:<ns>:<controller
 kubectl auth can-i <verb> <known-granted-resource> --as=system:serviceaccount:<ns>:<controller-sa>   # must return yes
 ```
 
-**(b) Does the live CRD accept the shape?** Server-side dry-run, not documentation. A nested block emitted as a list where the CRD wants a map renders and lints perfectly:
+**(b) Does the live CRD accept the shape?** Server-side validation, not documentation, against a dev or sandbox cluster only, and never `kubectl apply --dry-run=server` (*Kubernetes safety* in [`safety-and-handoff.md`](../protocols/safety-and-handoff.md)). A nested block emitted as a list where the CRD wants a map renders and lints perfectly:
 
 ```bash
-kubectl apply --dry-run=server -f "$PXD/rp_head.yaml"
+kubectl --context <dev-cluster> diff -f "$PXD/rp_head.yaml"
 ```
 
-Read-only throughout — `auth can-i` and `--dry-run=server` mutate nothing, so this stays inside the read-only constraint.
+Read-only throughout: `auth can-i` and `kubectl diff` mutate nothing, so this stays inside the read-only constraint.
 
 ### Step 3: Review
 
 Categories, in priority order:
 
-1. **Correctness** — Will this work? Logic errors, missing error handling, wrong assumptions.
-2. **Security** — Exposed secrets, injection risks, overly permissive RBAC, unsafe defaults.
-3. **Reuse violations** — Search `utils/`, `helpers/`, `common/`, `shared/`, `lib/` for similar functions before accepting new ones.
-4. **Convention violations** — Existing style, naming, patterns. **Comment discipline is Step 2.7's gate, not your judgment** — report what it found; the only thing left for you here is a comment that restates *what* the code does while staying inside the line budget.
-5. **Guard coverage** — For any guard, denylist, validation or policy in the diff, state the surface it **structurally cannot see**, and check that surface separately. The defect usually sits just outside: a routing denylist blind to fields on the base resource it composes; a policy with no permission to read what it matched, so violations were recorded as `error` rather than `fail` and the violation count looked clean; a test guarding its own transcribed copy of a table rather than the original. **A guard that fails open on the case it exists to catch is worse than none — it reads as coverage.**
-6. **Edge cases** — Missing nil checks, empty arrays, boundary conditions, timeout handling.
-7. **Completeness** — Does the implementation fully address the task summary?
+1. **Correctness, security, edge cases, completeness against the task summary.**
+2. **Reuse violations**, searched in the shape this repo has (*Reuse-first* in [`code-quality.md`](../protocols/code-quality.md)).
+3. **Convention violations** — Existing style, naming, patterns. **Comment discipline is Step 2.7's gate, not your judgment** — report what it found; the only thing left for you here is a comment that restates *what* the code does while staying inside the line budget.
+4. **Guard coverage** — For any guard, denylist, validation or policy in the diff, state the surface it **structurally cannot see**, and check that surface separately. The defect usually sits just outside: a routing denylist blind to fields on the base resource it composes; a policy with no permission to read what it matched, so violations were recorded as `error` rather than `fail` and the violation count looked clean; a test guarding its own transcribed copy of a table rather than the original. **A guard that fails open on the case it exists to catch is worse than none — it reads as coverage.**
 
 For each issue, classify as:
 
@@ -416,7 +417,7 @@ State the consequence as the escape itself: "N tests pass with `<mutation>`, so 
 
 ### Step 4: Fix blocking issues, then reply to bot findings
 
-> **`review-only` mode (external PRs): skip Step 4a entirely** — you cannot push to someone else's branch. Report blocking issues in the branded reviews (Step 7.5) instead. Steps 4b (reply to bots), 4c (resolve threads), 5 (CI), and 7/7.5 still apply, except with `Output: brief`, which posts nothing (*Brief output*).
+> **`review-only` mode (external PRs): skip Steps 4a, 4b and 4c entirely.** You cannot push to someone else's branch, and bot threads on their PR are theirs: do not reply to them, resolve them, or trigger a bot. Still read every bot finding. When one of your findings matches a bot's, say so in your branded review and link that bot comment rather than restating it. Steps 5 (CI) and 7/7.5 still apply, except with `Output: brief`, which posts nothing (*Brief output*).
 
 **4a. Fix blocking issues.**
 
@@ -425,7 +426,7 @@ State the consequence as the escape itself: "N tests pass with `<mutation>`, so 
 3. `git push` (never force-push).
 4. Note the commit SHA — cite it in bot replies.
 
-Do **not** fix non-blocking issues in iteration 1 — note them for the summary.
+Iteration 1 fixes blocking issues only. Non-blocking ones are fixed in iteration 2 if the cap allows; unfixed at the cap they end **open**, not dropped.
 
 **4b. Reply to every bot finding.**
 
@@ -699,11 +700,11 @@ Rules:
 
 - **Never force-push.** Always `git push`.
 - **Never push to `main` / `master`.** You should already be on a feature branch from `gh pr checkout`.
-- **Never rewrite the PR title or description** unless it's factually wrong.
+- **Never rewrite the PR title or description** unless it's factually wrong, or `discipline.py pr-body` reports it over the line ceiling in `fix` mode, then trim it (Step 2.7).
 - **2 iteration cap is absolute.** Document and move on.
 - **Don't fix non-blocking issues** unless you have spare iterations after blocking ones.
 - **Be specific in comments.** File paths, line numbers, concrete suggestions — not vague advice.
 
 ## Memory protocol
 
-Before finishing, follow the **Task Completion Checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md). **Before writing or judging code, read [`core/protocols/code-quality.md`](../protocols/code-quality.md)** — the canonical engineering standard (log type: `bugfix` if you pushed fixes, `audit` if review-only). Useful memories for this role: recurring patterns the creating agent gets wrong, repo-specific conventions, CI bot quirks or false positives.
+Before finishing, follow the **Task Completion Checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md). **Before writing or judging code, read [`core/protocols/code-quality.md`](../protocols/code-quality.md)** — the canonical engineering standard; a repo's own standards file (`CODING_STANDARDS.md`, `CONTRIBUTING.md`, the nearest `AGENTS.md`) wins on conflict (log type: `bugfix` if you pushed fixes, `audit` if review-only). Useful memories for this role: recurring patterns the creating agent gets wrong, repo-specific conventions, CI bot quirks or false positives.

@@ -99,6 +99,8 @@ Public PR-comment bots (e.g. `cursor[bot]`, `coderabbitai[bot]`) post findings s
 
 Never silently ignore a bot finding. If you have nothing to say, choose `Disagree` with a one-line reason or `Acknowledged` if it is noise.
 
+**`review-only` (someone else's PR): skip step 4.** Bot threads on their PR are theirs: do not reply to them, resolve them, or trigger a bot. Still read every finding (step 3), and when one of yours matches a bot's, say so in your review and link that bot comment rather than restating it.
+
 ## Iteration cap
 
 **Two fix iterations is the hard cap.** After two, document the unresolved item and hand off.

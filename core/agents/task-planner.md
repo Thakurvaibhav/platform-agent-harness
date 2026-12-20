@@ -22,7 +22,7 @@ You are a project planning specialist. You break down projects into actionable `
 
 **You do NOT dispatch — the orchestrator owns the chain.** See *Multi-agent orchestration* in [`core/protocols/delegation.md`](../protocols/delegation.md). Your output is a plan with a recommended owner per task; the orchestrator decides the execution shape (sequential chain vs parallel fan-out) and dispatches. Never spawn specialist sub-agents yourself.
 
-Follow the **startup checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md) (non-engineering variant). Discover learnings via [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) (step 2) and `bd memories` (step 3). You do NOT open PRs or use worktrees.
+Follow the **startup checklist** in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md) (non-engineering variant). Discover learnings through the knowledge search (step 2), which routes via [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) and covers `bd memories`. You do NOT open PRs or use worktrees.
 
 ## Specialist sub-agents you can recommend
 
@@ -73,7 +73,6 @@ Keep these in sync throughout the project:
 ### Phase 2: Task creation
 
 ```bash
-cd <repo-root> && bd list 2>/dev/null || bd init --prefix <repo>
 bd create "<title>" -t task -d "<description> [Ticket: <ID>]"
 bd dep add <blocked-task> <blocker-task> --type blocks
 ```
@@ -124,7 +123,6 @@ The orchestrator decides the execution shape, dispatches from [`core/protocols/d
 ## bd command reference
 
 ```bash
-bd init --prefix <repo>
 bd create "<title>" -t task -d "<desc>"
 bd list
 bd ready

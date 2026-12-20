@@ -14,6 +14,7 @@ Operating rules every sub-agent must apply, and the structured handoff format ev
 - **NEVER mutate k8s resources.** No `kubectl apply|create|delete|patch|replace|edit|scale|rollout|set|annotate|label|taint|cordon|uncordon|drain`.
 - **NEVER use Helm mutating verbs.** No `helm install|upgrade|uninstall|rollback`.
 - Read-only is fine: `kubectl get|describe|logs|top`, `helm template|lint|show values`.
+- **Need server-side schema validation? Use `kubectl diff -f -`, not `kubectl apply --dry-run=server`.** `kubectl diff` runs the server-side dry-run internally and persists nothing, so it catches the CRD-schema rejections that client-side `helm template` and `helm lint` miss (a schema-invalid object returns `Error from server (BadRequest)`), and it does so without touching the `kubectl apply` denylist. Dev or sandbox contexts only. The `kubectl apply` deny stays absolute: do not reorder flags or pipe to dodge the prefix match.
 
 ## File and repo safety
 
@@ -59,6 +60,19 @@ Applies to everything an agent writes for a human — handoff reports, PR bodies
 - **No victory laps.** Do not narrate having been right, and credit whoever or whatever produced a finding.
 - **Critique the artifact, never the author.** Assume the prior decision had a reason you cannot see; ask what it was before calling it wrong (see *Changing what you did not build* in [`code-quality.md`](code-quality.md)).
 - **Drop "obviously", "simply", "just".** They tell a stuck reader the problem was beneath explanation.
+
+## PR descriptions
+
+**A DRAFT PR carries almost nothing.** The code is the deliverable while the owner reads the diff and iterates: the body is the ticket link and, if the title does not already say it, one line on what the branch does. No validation section, no rendered output, no follow-up comment, and no reviewer dispatched. The rules below apply once the PR is marked ready for review.
+
+**A ready PR description is SHORT and covers only the change.** Budget: **≤ 40 rendered lines**, counting what the reader sees before expanding any `<details>`, excluding a runtime-generated footer. Four parts, nothing else:
+
+1. **Ticket link**, one line.
+2. **What changed**: a few bullets, one per change.
+3. **Validation**: what was run and the result, not a transcript.
+4. **Rendered output** (chart, manifest or alert PRs only), always inside a collapsed `<details>`.
+
+**Overflow is CUT, not relocated.** Rationale prose, upstream archaeology and tangents do not belong in a trailing PR comment either: that comment is read once, by nobody, and no later agent can find it. If the material is a durable finding, capture it with [`learn.sh`](../../agent-knowledge/scripts/learn.sh) so search reaches it; otherwise cut it. A post-creation comment is still right when the owner asks for one, or to answer a reviewer. Enforced by [`discipline.py pr-body`](../hooks/generic/discipline.py).
 
 ## Handoff contract
 
