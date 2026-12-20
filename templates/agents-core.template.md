@@ -47,7 +47,7 @@ protocols (Completion Gate: Knowledge Capture).
 
 Before writing code, read `core/protocols/code-quality.md`, the canonical standard
 (Assumptions, Simplicity, Reuse-first, Surgical changes, comments, Verification,
-reflexes R1-R4). Two that get skipped most often:
+reflexes R1 to R5). Two that get skipped most often:
 
 - **Reuse-first**: search in the shape the repo has. In a Helm repo the usual shared
   source directories do not exist; search the chart's `_helpers.tpl`, every level of
