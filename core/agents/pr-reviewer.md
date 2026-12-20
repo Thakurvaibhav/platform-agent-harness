@@ -101,7 +101,7 @@ When reviewing Helm chart or CI PRs, read [`agent-knowledge/references/learnings
 
 ## Known review bots
 
-Wait for these bots to post their reviews before starting your own. Reply to each finding directly on the thread (see Step 4).
+Wait for these bots to post their reviews before starting your own. In `fix` mode, reply to each finding directly on the thread (see Step 4).
 
 | Bot account | Service |
 | --- | --- |
