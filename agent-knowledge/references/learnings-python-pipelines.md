@@ -42,7 +42,7 @@ Postgres-specific entries moved to `learnings-postgres.md`; their numbers here a
 
 17. Moved to learnings-postgres.md#5.
 
-18. **A module that validates an installed dependency's version AT IMPORT TIME takes out every test in the package, not just the tests that use it.** Observed where a version guard raises on import and the package's `conftest.py` imports a chain that reaches it: a stale virtual environment made EVERY test in the package error, including ones with no connection to the dependency, while a sibling package was unaffected. ✅ Recognise it by the error being a RuntimeError about an untested version rather than a test failure, and fix the environment rather than the tests. ⚠️ On an upstream bump, widening the guard's allowed set is part of the upgrade, not an afterthought.
+18. **A module that validates an installed dependency's version AT IMPORT TIME takes out every test in the package, not just the tests that use it.** If the package's `conftest.py` imports a chain that reaches the version guard, a stale virtual environment can make EVERY test in the package error, including ones with no connection to the dependency. ✅ Recognise it by the error being a RuntimeError about an untested version rather than a test failure, and fix the environment rather than the tests. ⚠️ On an upstream bump, widening the guard's allowed set is part of the upgrade, not an afterthought.
 
 19. Moved to learnings-postgres.md#6.
 
