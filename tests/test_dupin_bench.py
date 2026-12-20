@@ -28,18 +28,25 @@ TASKS = [
 ]
 
 
-def parse(tasks):
-    fd, path = tempfile.mkstemp(suffix="-tasks.json")
+def dump(obj):
+    fd, path = tempfile.mkstemp(suffix=".json")
     with os.fdopen(fd, "w") as fh:
-        json.dump(tasks, fh)
+        json.dump(obj, fh)
+    return path
+
+
+def parse(tasks, linear=None, mode="parse", team=""):
+    paths = [dump(tasks)] + ([dump(linear)] if linear is not None else [])
     try:
         # A throwaway HOME and HARNESS_HOME keep the collector off any real config.
         home = tempfile.mkdtemp()
-        env = {"PATH": os.environ.get("PATH", ""), "HOME": home, "HARNESS_HOME": home}
-        p = subprocess.run(["bash", BENCH, "parse", path], env=env,
+        env = {"PATH": os.environ.get("PATH", ""), "HOME": home, "HARNESS_HOME": home,
+               "DUPIN_LINEAR_TEAM": team}
+        p = subprocess.run(["bash", BENCH, mode] + paths, env=env,
                            capture_output=True, text=True, timeout=30)
     finally:
-        os.unlink(path)
+        for path in paths:
+            os.unlink(path)
     if p.returncode != 0:
         raise AssertionError("bench.sh exited %d: %s" % (p.returncode, p.stderr))
     return json.loads(p.stdout)
@@ -70,6 +77,36 @@ class BenchGroups(unittest.TestCase):
 
     def test_in_progress_stays_in_the_visible_band(self):
         self.assertIsNone(group_of(self.res, "In flight"))
+
+
+class TrackerAndStatus(unittest.TestCase):
+    def test_a_stored_blocked_status_is_blocked_without_an_edge(self):
+        res = parse([{"id": "hv-9", "title": "Stuck", "status": "blocked", "priority": 2,
+                      "external_ref": "PLAT-9"}])
+        self.assertEqual(group_of(res, "Stuck"), "blocked")
+
+    def test_tracker_errors_are_shown_not_swallowed(self):
+        res = parse(TASKS, {"data": None, "errors": [{"message": "boom"}]})
+        self.assertTrue(res["ok"])
+        warn = [r for r in res["rows"] if r["label"] == "Tracker unavailable"]
+        self.assertTrue(warn and warn[0]["status"] == "warn" and "boom" in warn[0]["value"])
+
+    def test_a_good_tracker_response_adds_no_warning(self):
+        res = parse(TASKS, {"data": {"t0": {"nodes": []}}})
+        self.assertNotIn("Tracker unavailable", [r["label"] for r in res["rows"]])
+
+    def test_only_renderable_tickets_of_the_configured_team_are_queried(self):
+        tasks = TASKS + [
+            {"id": "hv-5", "title": "Other team", "status": "open", "external_ref": "OPS-5"},
+            {"id": "hv-6", "title": "Old", "status": "closed", "external_ref": "PLAT-6",
+             "closed_at": "2000-01-01T00:00:00Z"}]
+        self.assertEqual(parse(tasks, mode="query", team="PLAT"),
+                         ["PLAT-1", "PLAT-2", "PLAT-3", "PLAT-4"])
+
+    def test_a_ticket_prefix_needs_a_boundary(self):
+        res = parse([{"id": "hv-7", "title": "PLAT-10 body", "status": "open",
+                      "external_ref": "PLAT-1"}])
+        self.assertIn("hv-7 PLAT-10 body", [r["label"] for r in res["rows"]])
 
 
 if __name__ == "__main__":

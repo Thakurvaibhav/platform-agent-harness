@@ -167,10 +167,19 @@ def required_contexts(pr):
     return names or None
 
 
+def rollup_of(pr):
+    nodes = (pr.get("commits") or {}).get("nodes") or []
+    return (nodes[0]["commit"].get("statusCheckRollup") or {}) if nodes else {}
+
+
+def rollup_state(pr):
+    """None when the head commit has no checks at all."""
+    return rollup_of(pr).get("state")
+
+
 def failing_check(pr):
     """(context, required) for the failure worth reporting, else None."""
-    nodes = (pr.get("commits") or {}).get("nodes") or []
-    roll = (nodes[0]["commit"].get("statusCheckRollup") or {}) if nodes else {}
+    roll = rollup_of(pr)
     if roll.get("state") not in ("FAILURE", "ERROR"):
         return None
     failed = []
@@ -226,6 +235,13 @@ def classify(pr, now):
     if "APPROVED" in states:
         if pr.get("mergeable") == "CONFLICTING":
             return 2, "warn", "conflicts", True
+        # Ready only on affirmative evidence: not a draft, mergeable, checks green.
+        if pr.get("isDraft"):
+            return 2, "ok", "approved · draft", False
+        if rollup_state(pr) not in ("SUCCESS", None):
+            return 2, "ok", "approved · checks pending", False
+        if pr.get("mergeable") != "MERGEABLE":
+            return 2, "ok", "approved · mergeability unknown", False
         return 2, "ok", "ready to merge", True
     if states:
         return 1, "ok", "%d reviewer%s" % (len(states), "" if len(states) == 1 else "s"), False
@@ -268,11 +284,14 @@ def build_rows(resp, now):
     if not graded:
         return [{"status": "ok", "label": "Nothing in flight", "value": "no open PRs"}]
 
-    graded.sort(key=lambda g: g[:2])
-    rows = [g[2] for g in graded]
-    if len(rows) > CAP:
-        rows = rows[:CAP] + [{"status": "ok", "label": "+%d more" % (len(rows) - CAP),
-                              "value": ""}]
+    # Most actionable first, and the cap never drops an urgent row.
+    graded.sort(key=lambda g: (-g[0], g[1]))
+    urgent = [g[2] for g in graded if g[2].get("urgent")]
+    rest = [g[2] for g in graded if not g[2].get("urgent")]
+    keep = rest[:max(CAP - len(urgent), 0)]
+    rows = urgent + keep
+    if len(rest) > len(keep):
+        rows.append({"status": "ok", "label": "+%d more" % (len(rest) - len(keep)), "value": ""})
     return rows
 
 
