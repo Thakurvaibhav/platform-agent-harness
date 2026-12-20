@@ -1,6 +1,6 @@
 # Workload Debugging Learnings
 
-See also: `learnings-observability.md`, `learnings-helm-ci.md`, `learnings-k8s-sa.md`, `learnings-gke.md` (the cluster PLATFORM underneath these workloads -- node-pool capacity, drains, upgrades), `learnings-eks.md` (what an evicted or rebalanced managed-node-group node does to a workload), `learnings-gvisor.md` (node pressure and probe budgets on sandboxed nodes)
+See also: `learnings-observability.md`, `learnings-helm-ci.md`, `learnings-k8s-sa.md`, `learnings-gke.md` (the cluster PLATFORM underneath these workloads -- node-pool capacity, drains, upgrades), `learnings-eks.md` (what an evicted or rebalanced managed-node-group node does to a workload), `learnings-gvisor.md` (node pressure and probe budgets on sandboxed nodes), `learnings-rate-limiting.md`, `learnings-rabbitmq.md`
 
 Kubernetes workload debugging patterns where the obvious check reports the opposite of the real state -- probe and restart semantics, native-sidecar visibility, image-level container-start failures, resource-constrained scheduling, and recognising when a client-reported error is actually correct.
 

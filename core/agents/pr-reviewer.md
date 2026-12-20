@@ -95,7 +95,7 @@ Rules:
 
 ## Reference loading
 
-Consult [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md) first to discover what reference docs exist for the PR's domain.
+Run the knowledge search first (startup step 2 in [`core/protocols/bd-and-memory.md`](../protocols/bd-and-memory.md)), which routes through [`agent-knowledge/references/index.md`](../../agent-knowledge/references/index.md), to discover what reference docs exist for the PR's domain.
 
 When reviewing Helm chart or CI PRs, read [`agent-knowledge/references/learnings-helm-ci.md`](../../agent-knowledge/references/learnings-helm-ci.md). For ArgoCD PRs, [`agent-knowledge/references/learnings-argocd.md`](../../agent-knowledge/references/learnings-argocd.md). For alerting / observability PRs, [`agent-knowledge/references/learnings-observability.md`](../../agent-knowledge/references/learnings-observability.md).
 

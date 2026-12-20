@@ -2,7 +2,7 @@
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 
-See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learnings-istio.md`, `learnings-gke.md` (GKE node capacity and reservation arithmetic behind the kubelet/cAdvisor numbers), `learnings-gvisor.md` (which kubelet/cAdvisor numbers a sandboxed pod does and does not produce), `learnings-llm-runtime.md` (alerting on provider error rates), `learnings-python-pipelines.md` (the logging/ContextVar behaviour of the same services)
+See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learnings-istio.md`, `learnings-gke.md` (GKE node capacity and reservation arithmetic behind the kubelet/cAdvisor numbers), `learnings-gvisor.md` (which kubelet/cAdvisor numbers a sandboxed pod does and does not produce), `learnings-llm-runtime.md` (alerting on provider error rates), `learnings-python-pipelines.md` (the logging/ContextVar behaviour of the same services), `learnings-rate-limiting.md`
 
 ## PromQL & rate intervals
 

@@ -79,7 +79,7 @@ A memory earns a numbered entry when:
 
 A typical sub-agent startup, per [`core/protocols/bd-and-memory.md`](../../core/protocols/bd-and-memory.md):
 
-1. Read this `index.md` to discover what reference docs exist.
+1. Run `knowledge-search.sh <task keywords>`, which routes through this `index.md`; read the index in full only on a miss.
 2. Read the domain `learnings-*.md` files named in your agent prompt.
 3. Run `bd prime` to load fresh memories from prior sessions.
 4. Start the task.

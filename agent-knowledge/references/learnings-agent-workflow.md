@@ -1,6 +1,6 @@
 # Sub-Agent Workflow Learnings
 
-See also: `learnings-code-review.md`, `learnings-fleet-campaigns.md`, `learnings-confluence.md`, `learnings-terraform.md`, `learnings-notion.md` (Notion MCP page-editing mechanics -- the tool half of the docs-craft section), `learnings-coder.md` (the remote boxes those dispatched agents run on), `learnings-llm-runtime.md` (the provider SDKs and fallback chains underneath them), `learnings-python-pipelines.md` (the same fan-out discipline applied to batch jobs)
+See also: `learnings-code-review.md`, `learnings-fleet-campaigns.md`, `learnings-confluence.md`, `learnings-terraform.md`, `learnings-notion.md` (Notion MCP page-editing mechanics -- the tool half of the docs-craft section), `learnings-coder.md` (the remote boxes those dispatched agents run on), `learnings-llm-runtime.md` (the provider SDKs and fallback chains underneath them), `learnings-python-pipelines.md` (the same fan-out discipline applied to batch jobs), `learnings-knowledge-systems.md`, `learnings-harness-portability.md`
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 

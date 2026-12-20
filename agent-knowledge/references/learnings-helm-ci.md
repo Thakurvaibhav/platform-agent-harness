@@ -1,6 +1,6 @@
 # Helm, YAML & CI Learnings
 
-See also: `learnings-argocd.md`, `learnings-progressive-delivery.md`, `learnings-envoy-gateway.md`, `learnings-crossplane.md`, `learnings-terraform.md`, `learnings-workload-debug.md`, `learnings-llm-runtime.md` (the scheduled workflows that run agent jobs)
+See also: `learnings-argocd.md`, `learnings-progressive-delivery.md`, `learnings-envoy-gateway.md`, `learnings-crossplane.md`, `learnings-terraform.md`, `learnings-workload-debug.md`, `learnings-llm-runtime.md` (the scheduled workflows that run agent jobs), `learnings-merge-queue.md`, `learnings-rate-limiting.md`, `learnings-harness-portability.md`
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 

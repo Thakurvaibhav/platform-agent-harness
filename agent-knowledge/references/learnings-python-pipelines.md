@@ -1,6 +1,6 @@
 # Python Batch & Data-Pipeline Learnings: Parallelism, Object Stores, Huge Payloads
 
-See also: `learnings-uv.md` (packaging and environment semantics for the code these pipelines run), `learnings-validation-framework.md` (making a throughput or completeness claim non-vacuous: every measurement below needs its control), `learnings-observability.md` (the logging/ContextVar and query-side behaviour of the same services), `learnings-container-images.md` (the images these jobs run in, and the layer-streaming analyses several of them feed), `learnings-agent-workflow.md` (the worker/fan-out discipline these job shapes mirror).
+See also: `learnings-uv.md` (packaging and environment semantics for the code these pipelines run), `learnings-validation-framework.md` (making a throughput or completeness claim non-vacuous: every measurement below needs its control), `learnings-observability.md` (the logging/ContextVar and query-side behaviour of the same services), `learnings-container-images.md` (the images these jobs run in, and the layer-streaming analyses several of them feed), `learnings-agent-workflow.md` (the worker/fan-out discipline these job shapes mirror), `learnings-postgres.md` (the database these jobs read from and write to).
 
 Shape of this file: Python jobs that read a large, skewed corpus out of an object store or a
 database and reduce it. Every entry here is a case where the OBVIOUS implementation is correct
