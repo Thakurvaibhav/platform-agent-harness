@@ -71,7 +71,8 @@ core/hooks/generic/discipline.py test || {
 
 # Draft the body into a file, then gate it: <= 40 visible lines (*PR descriptions* in
 # core/protocols/safety-and-handoff.md). Over it, cut; do not move the excess to a PR comment.
-cat > /tmp/pr-body.md <<'BODY'
+BODY_FILE="$(mktemp "${TMPDIR:-/tmp}/pr-body.XXXXXX")"
+cat > "$BODY_FILE" <<'BODY'
 * [<TICKET-KEY>](<ticket URL>)
 
 ## What changed
@@ -88,7 +89,7 @@ cat > /tmp/pr-body.md <<'BODY'
 
 </details>
 BODY
-core/hooks/generic/discipline.py pr-body --file /tmp/pr-body.md || {
+core/hooks/generic/discipline.py pr-body --file "$BODY_FILE" || {
   echo "refuse: cut the body, then re-run"; exit 1; }
 
 # Push the feature branch (set upstream on first push)
@@ -98,7 +99,7 @@ git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
 gh pr create \
   --base "$BASE_REF" \
   --title "<type>(<scope>): <description> (<TICKET-KEY>)" \
-  --body-file /tmp/pr-body.md
+  --body-file "$BODY_FILE"
 
 # Follow CI
 pr_number="$(gh pr view --json number -q .number)"

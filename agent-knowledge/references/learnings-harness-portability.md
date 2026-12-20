@@ -1,6 +1,6 @@
 # Harness Portability and Public-Twin Porting
 
-See also: `learnings-agent-workflow.md` (the harness this tier makes portable: dispatch, hooks, worker contracts; its `#156`, `#296`, `#319` and `#354` are the earlier twin-porting entries this file continues), `learnings-knowledge-systems.md` (the corpus and its readers, which is what most of these ports move), `learnings-code-review.md` (secret-scanning and comment gates on a published diff), `learnings-helm-ci.md` (CI that gates a public repo).
+See also: `learnings-agent-workflow.md` (the harness this tier makes portable: dispatch, hooks, worker contracts; its `#76`, `#308`, `#331` and `#366` are the earlier twin-porting entries this file continues), `learnings-knowledge-systems.md` (the corpus and its readers, which is what most of these ports move), `learnings-code-review.md` (secret-scanning and comment gates on a published diff), `learnings-helm-ci.md` (CI that gates a public repo).
 
 Scope: PORTABLE lessons about making an agent harness survive a change of employer or audience, and about publishing a sanitized public twin of a private tree. Two recurring shapes: a value that is TRUE OF ONE ESTATE hiding inside something billed as reusable, and a port that succeeds structurally while failing silently on the target's real data. Instance facts about which estate a given literal belongs to live in `orgs/<org>/`.
 

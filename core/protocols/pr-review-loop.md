@@ -70,7 +70,7 @@ Style: <parallax | single>     # parallax → two branded lenses (correctness + 
 Mode: <fix | review-only>      # review-only (external PR) → comment-only, never push
 Protocol: Triage tier, render proof at merge-base for chart/values PRs, run the correctness pass,
   dispatch the independent adversarial (Codex) lens for parallax, fix blocking issues (fix mode only),
-  reply to AND resolve every bot thread, check CI, iterate at most 2 times, post the two branded
+  reply to AND resolve every bot thread (fix mode only), check CI, iterate at most 2 times, post the two branded
   lenses (parallax), then hand off to human.
 Verify by:
 - <check 1>: <pass/fail criterion>
