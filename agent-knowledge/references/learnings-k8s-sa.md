@@ -2,7 +2,7 @@
 
 Read this file when working on ServiceAccount separation, cloud Workload Identity (GKE WI, EKS IRSA, AKS WI), image-pull secrets, or cloud-IAM bindings.
 
-See also: `learnings-crossplane.md`, `learnings-workload-debug.md`, `learnings-eks.md` (IRSA and the node platform underneath it)
+See also: `learnings-crossplane.md`, `learnings-workload-debug.md`, `learnings-eks.md` (IRSA and the node platform underneath it), `learnings-rate-limiting.md`
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 

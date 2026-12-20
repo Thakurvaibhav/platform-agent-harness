@@ -2,7 +2,7 @@
 
 Distilled from building and hardening a large fleet-validation suite (~90-check catalog, runner, spec, result validator). The lessons are about validation-suite *design* — they hold for any check catalog run across many targets. Drawn from a phased fleet upgrade campaign (Istio 1.29.1 → 1.29.6, 2026-07/08); almost every lesson generalises to **any** phased, multi-target, catalog-driven validation suite — the Istio specifics are the exemplar, not the point.
 
-See also: `learnings-agent-workflow.md` (framework *architecture*: prompt-generator runners, negative controls, SKIP composition, tamper proof), `learnings-observability.md`, `learnings-code-review.md`, `learnings-python-pipelines.md` (making a throughput or completeness claim non-vacuous).
+See also: `learnings-agent-workflow.md` (framework *architecture*: prompt-generator runners, negative controls, SKIP composition, tamper proof), `learnings-observability.md`, `learnings-code-review.md`, `learnings-python-pipelines.md` (making a throughput or completeness claim non-vacuous), `learnings-edge-waf.md`, `learnings-knowledge-systems.md`.
 
 ## The Headline
 

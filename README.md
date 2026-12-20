@@ -70,10 +70,10 @@ for the next session to follow. What ships today:
 
 ```console
 $ grep -hE '^[0-9]+\. ' agent-knowledge/references/learnings-*.md | wc -l
-    2650
+    3455
 ```
 
-2,650 entries across 30 topic files, written during real work rather than for a corpus. A sample,
+3,455 entries across 37 topic files, written during real work rather than for a corpus. A sample,
 quoted with citations you can open, is in [`docs/evidence.md`](docs/evidence.md).
 
 ## What is actually different about it

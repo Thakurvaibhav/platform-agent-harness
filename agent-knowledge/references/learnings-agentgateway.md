@@ -1,6 +1,6 @@
 # agentgateway Learnings
 
-See also: `learnings-agent-sandbox.md`, `learnings-network-policy.md`, `learnings-envoy-gateway.md`
+See also: `learnings-agent-sandbox.md`, `learnings-network-policy.md`, `learnings-envoy-gateway.md`, `learnings-edge-waf.md`, `learnings-rate-limiting.md`
 
 `agentgateway/agentgateway` (Kubernetes CRD mode + Rust data plane) -- CONNECT-tunnel re-entry mechanics, credential-brokering (extAuthz / backendAuth) trust boundaries, CRD config shapes that silently no-op, and status fields that lie. Every claim is version-pinned; re-verify against your own version before relying on one. Unless stated otherwise, agentgateway findings refer to v1.4.1 (`git_revision 163ea214`) and HEAD `25664ff504d8a0752fd9635a1bcfe343011f750a` (2026-08-14).
 
