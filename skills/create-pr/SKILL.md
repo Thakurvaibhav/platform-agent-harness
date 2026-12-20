@@ -69,36 +69,36 @@ core/hooks/generic/discipline.py comment || {
 core/hooks/generic/discipline.py test || {
   echo "refuse: cut the tests or name the contract each pins, then re-run"; exit 1; }
 
-# Push the feature branch (set upstream on first push)
-git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
-
-# Create the PR — see "PR title" below for the title rule
-gh pr create \
-  --base "$BASE_REF" \
-  --title "<type>(<scope>): <description> (<TICKET-KEY>)" \
-  --body "$(cat <<EOF
-## Why
-
-<one paragraph: motivation, what this unblocks, what it does NOT do>
+# Draft the body into a file, then gate it: <= 40 visible lines (*PR descriptions* in
+# core/protocols/safety-and-handoff.md). Over it, cut; do not move the excess to a PR comment.
+cat > /tmp/pr-body.md <<'BODY'
+* [<TICKET-KEY>](<ticket URL>)
 
 ## What changed
 
-- <bulleted list of substantive changes>
+- <one bullet per change>
 
 ## Validation
 
-- <command/check>: <pass/fail evidence>
+- <command/check>: <result>
 
-## Ticket
+<details><summary>Rendered output</summary>
 
-- <TICKET-KEY>: <ticket URL>
+<chart, manifest or alert PRs only>
 
-## Risk
+</details>
+BODY
+core/hooks/generic/discipline.py pr-body --file /tmp/pr-body.md || {
+  echo "refuse: cut the body, then re-run"; exit 1; }
 
-- <one line: low / medium / high and the smallest unit that could regress>
+# Push the feature branch (set upstream on first push)
+git push -u origin "$(git rev-parse --abbrev-ref HEAD)"
 
-EOF
-)"
+# Create the PR (see "PR title" below). No --label, ever.
+gh pr create \
+  --base "$BASE_REF" \
+  --title "<type>(<scope>): <description> (<TICKET-KEY>)" \
+  --body-file /tmp/pr-body.md
 
 # Follow CI
 pr_number="$(gh pr view --json number -q .number)"
@@ -108,8 +108,8 @@ gh pr checks "$pr_number"
 ## Draft PRs carry almost nothing
 
 If the user asks for a draft, a WIP, or says it is not ready for review, pass `--draft` and keep the
-body to the ticket link plus one line on what the branch does. Skip the sections above: no Why, no
-Validation, no Risk, no rendered output. The code is what they want to read, and they will say when
+body to the ticket link plus one line on what the branch does. Skip the sections above: no
+Validation, no rendered output. The code is what they want to read, and they will say when
 to make it ready. That is also when the full body and the review arrive, so **do not dispatch a
 reviewer on a draft** (*Never dispatch* in `core/protocols/pr-review-loop.md`).
 
@@ -143,12 +143,14 @@ feat(monitoring): add node-pool saturation alerts (OBS-77)
 2. Add a `bd comments` entry referencing the PR.
 3. If the original task is in `bd`, close it on merge: `bd close <id> --reason "PR #<num> merged."`.
 4. Run [`core/protocols/pr-review-loop.md`](../../core/protocols/pr-review-loop.md) decision matrix — dispatch `pr-reviewer` if the change qualifies.
+5. **Do not post a detail comment.** Rationale, archaeology and other overflow do not move to a trailing PR comment, which is read once, by nobody. Cut it, or capture a durable finding with [`learn.sh`](../../agent-knowledge/scripts/learn.sh). A comment is still right when the owner asks for one, or to answer a reviewer.
 
 ## Constraints
 
 - Never push to `main` / `master`.
 - Never `--force` to a protected branch; use `--force-with-lease` on your own feature branch only.
 - Never auto-merge — humans review.
+- Add no labels, at creation (`--label`) or after it (`gh pr edit`), and in particular never `merge when ready`: PRs require explicit human approval before merging.
 - Never include credentials, tokens, or real internal URLs in the PR body.
 - Never hard-code a base branch. Resolve it, or let the gate script resolve it.
 

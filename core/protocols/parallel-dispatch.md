@@ -55,7 +55,7 @@ bd remember "<insight>" --key <repo>/<prefix>/<topic>
 
 ## Dispatching a cross-runtime worker (canonical launch contract)
 
-Several places launch workers through [`agent-knowledge/scripts/codex-dispatch.sh`](../../agent-knowledge/scripts/codex-dispatch.sh) — [`core/agents/tool-researcher.md`](../agents/tool-researcher.md), [`core/agents/pr-reviewer.md`](../agents/pr-reviewer.md), and the `adopt-eval` / `design` / `verify-claims` skills. A skill cannot inherit from an agent role, so each keeps its own copy-pasteable block; **this section is the one definition those copies must match.** Change the mechanics here first, then the copies.
+Several places launch workers through [`agent-knowledge/scripts/codex-dispatch.sh`](../../agent-knowledge/scripts/codex-dispatch.sh) — [`core/agents/tool-researcher.md`](../agents/tool-researcher.md), [`core/agents/pr-reviewer.md`](../agents/pr-reviewer.md), and the `adopt-eval` / `design` / `verify-claims` skills (`grep -l codex-dispatch.sh core/agents/*.md skills/*/SKILL.md` finds them all). A skill cannot inherit from an agent role, so each keeps its own copy-pasteable block; **this section is the one definition those copies must match.** Change the mechanics here first, then every copy.
 
 ```bash
 # <run-dir> = ${TMPDIR:-/tmp}/<task-slug>-<runid>. Every shell call is a FRESH shell, so
