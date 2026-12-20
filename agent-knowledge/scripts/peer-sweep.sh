@@ -21,8 +21,9 @@ for a in agents:
         continue
     name = (a.get("terminal_title_stripped") or "").strip("\"")
     try:
-        out = subprocess.run(["herdr", "pane", "read", pid], capture_output=True,
-                             text=True, timeout=15).stdout
+        p = subprocess.run(["herdr", "pane", "read", pid], capture_output=True,
+                           text=True, timeout=15)
+        out = p.stdout if p.returncode == 0 else ""
     except Exception:
         out = ""
     ctx = None
@@ -34,7 +35,7 @@ for a in agents:
     if lm:
         last = lm[-1]
     bg = len(re.findall(r"(\d+) background task", out))
-    flags = []
+    flags = [] if out.strip() else ["unreadable"]
     if ctx is not None and ctx >= warn: flags.append("CTX %d%%" % ctx)
     if bg: flags.append("bg tasks")
     if a.get("agent_status") == "working": flags.append("working")
