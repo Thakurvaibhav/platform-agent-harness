@@ -50,6 +50,33 @@ class KubeWriteGuard(unittest.TestCase):
         cmd = "kubectl --context prod-1 get pods | grep 'a;kubectl delete'"
         self.assertIsNone(decide(cmd, "dev-1"))
 
+    def test_a_repeated_context_flag_cannot_smuggle_another_target(self):
+        self.assertEqual(decide("kubectl --context dev-1 apply -f x.yaml --context prod-1", "dev-1"), "deny")
+        self.assertEqual(decide("helm upgrade r ./c --kube-context dev-1 --kube-context=prod-1", "dev-1"), "deny")
+
+    def test_flags_that_redirect_an_allowlisted_context_are_denied(self):
+        for extra in ("--cluster prod", "--server=https://10.0.0.1", "--kubeconfig /p", "-s https://10.0.0.1"):
+            self.assertEqual(decide("kubectl --context dev-1 %s delete ns x" % extra, "dev-1"), "deny", extra)
+        self.assertEqual(decide("helm --kube-apiserver https://10.0.0.1 upgrade r ./c --kube-context dev-1", "dev-1"), "deny")
+
+    def test_wrapped_and_nested_writes_are_still_judged(self):
+        for cmd in ("KUBECONFIG=/p kubectl --context dev-1 delete ns x",
+                    "env A=1 kubectl --context prod-1 delete ns x",
+                    "timeout 30 kubectl --context prod-1 delete ns x",
+                    "sh -c 'kubectl --context prod-1 delete ns x'",
+                    "kubectl -v 6 --context prod-1 delete ns x",
+                    "kubectl --context prod-1 run x --image=y",
+                    "helm test r --kube-context prod-1"):
+            self.assertEqual(decide(cmd, "dev-1"), "deny", cmd)
+        self.assertIsNone(decide("timeout 30 kubectl --context dev-1 delete ns x", "dev-1"))
+
+    def test_a_hidden_second_command_cannot_ride_an_allow(self):
+        for tail in (" > >(kubectl --context prod-1 delete ns y)",
+                     " # note\nkubectl --context prod-1 delete ns y",
+                     " $\\\n(kubectl --context prod-1 delete ns y)"):
+            cmd = "kubectl --context dev-1 apply -f x.yaml" + tail
+            self.assertEqual(decide(cmd, "dev-1"), "deny", cmd)
+
     def test_substitution_never_earns_an_allow(self):
         self.assertIsNone(decide("kubectl --context dev-1 apply -f $(ls x.yaml)", "dev-1"))
 
