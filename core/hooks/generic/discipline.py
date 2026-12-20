@@ -77,8 +77,8 @@ The bound is on what a reader SEES before expanding anything:
 
 Not counted, because none of it costs the reader scroll: everything inside a
 <details> block (the <summary> line counts as 1), the trailing Claude Code /
-Co-Authored-By / session footer, HTML comments including bot-injected blocks
-such as CURSOR_SUMMARY, and blank lines.
+Co-Authored-By / session footer, HTML comments including the bot-injected
+blocks named in BOT_BLOCKS (CURSOR_SUMMARY), and blank lines.
 
 Over the bound, the fix is to CUT: a trailing PR comment is read once, by
 nobody. If the overflow is a durable finding, capture it with learn.sh so it
@@ -536,6 +536,8 @@ def check_test(text):
 
 # ------------------------------------------------------------ kind: pr-body
 
+# Paired <!-- NAME --> ... <!-- /NAME --> blocks a review bot writes into the body.
+BOT_BLOCKS = ("CURSOR_SUMMARY",)
 FOOTER = re.compile("|".join([
     "\U0001f916 Generated with", r"Generated with \[Claude Code\]",
     "Co-Authored-By:", "claude.ai/code/session_", "Claude-Session:"]))
@@ -556,7 +558,7 @@ def check_pr_body(body):
 
     # Bot-injected HTML comment blocks were not written by the author, so they
     # must not consume the budget. A <details> costs the reader its <summary>.
-    body = re.sub(r"<!--\s*([A-Z_]+)\s*-->.*?<!--\s*/\1\s*-->", "", body, flags=re.S)
+    body = re.sub(r"<!--\s*(%s)\s*-->.*?<!--\s*/\1\s*-->" % "|".join(BOT_BLOCKS), "", body, flags=re.S)
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     body = re.sub(r"<details.*?</details>", _collapse, body, flags=re.S)
 
