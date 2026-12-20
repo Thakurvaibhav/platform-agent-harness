@@ -17,13 +17,20 @@ HOOK = os.environ.get("KUBE_WRITE_GUARD_PATH") or os.path.join(
     HERE, os.pardir, "core", "hooks", "generic", "kube-write-guard.py")
 
 
-def decide(command, allowed=""):
+def run_hook(command, allowed=""):
     env = dict(os.environ, KUBE_WRITE_ALLOWED_CONTEXTS=allowed)
+    if allowed is None:
+        del env["KUBE_WRITE_ALLOWED_CONTEXTS"]
     p = subprocess.run([sys.executable, HOOK], input=json.dumps({"tool_input": {"command": command}}),
                        env=env, capture_output=True, text=True, timeout=10)
     if p.returncode != 0:
         raise AssertionError("hook exited %d: %s" % (p.returncode, p.stderr))
-    return json.loads(p.stdout)["hookSpecificOutput"]["permissionDecision"] if p.stdout.strip() else None
+    return json.loads(p.stdout)["hookSpecificOutput"] if p.stdout.strip() else None
+
+
+def decide(command, allowed=""):
+    out = run_hook(command, allowed)
+    return out["permissionDecision"] if out else None
 
 
 class KubeWriteGuard(unittest.TestCase):
@@ -76,6 +83,34 @@ class KubeWriteGuard(unittest.TestCase):
                      " $\\\n(kubectl --context prod-1 delete ns y)"):
             cmd = "kubectl --context dev-1 apply -f x.yaml" + tail
             self.assertEqual(decide(cmd, "dev-1"), "deny", cmd)
+
+    def test_unset_allowlist_denies_every_write(self):
+        self.assertEqual(decide("kubectl --context dev-1 apply -f x.yaml", None), "deny")
+
+    def test_any_listed_name_is_honoured(self):
+        self.assertEqual(decide("kubectl --context sbx-9 apply -f x.yaml", "sbx-9"), "allow")
+
+    def test_a_context_must_match_exactly(self):
+        self.assertEqual(decide("kubectl --context dev-10 apply -f x.yaml", "dev-1"), "deny")
+        self.assertEqual(decide("kubectl --context dev apply -f x.yaml", "dev-1"), "deny")
+
+    def test_the_equals_form_of_the_kubectl_context_is_read(self):
+        self.assertEqual(decide("kubectl --context=dev-1 apply -f x.yaml", "dev-1"), "allow")
+
+    def test_an_absolute_path_is_still_judged(self):
+        self.assertEqual(decide("/usr/local/bin/kubectl --context prod-1 delete ns x", "dev-1"), "deny")
+
+    def test_a_non_kube_segment_withholds_the_allow(self):
+        self.assertIsNone(decide("kubectl --context dev-1 apply -f x.yaml && curl -s example.invalid", "dev-1"))
+
+    def test_rtk_prefixed_writes_are_judged(self):
+        self.assertEqual(decide("rtk kubectl --context prod-1 delete ns x", "dev-1"), "deny")
+
+    def test_patch_is_a_write(self):
+        self.assertEqual(decide("kubectl --context prod-1 patch deploy x -p '{}'", "dev-1"), "deny")
+
+    def test_the_decision_names_its_hook_event(self):
+        self.assertEqual(run_hook("kubectl --context prod-1 delete ns x", "dev-1")["hookEventName"], "PreToolUse")
 
     def test_substitution_never_earns_an_allow(self):
         self.assertIsNone(decide("kubectl --context dev-1 apply -f $(ls x.yaml)", "dev-1"))
