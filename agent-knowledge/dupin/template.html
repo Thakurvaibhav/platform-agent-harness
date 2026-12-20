@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dupin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+
+  /* Grounds: cool blue-slate. The darkest is a night sky, not ink. */
+  --ink: #0c1016;
+  --stone: #161c25;
+  --stone-2: #1c232e;
+  --stone-3: #252e3b;
+  --rule: #2a3341;
+  --rule-lit: #3d4a5c;
+
+  /* Text: warm limestone, set against the cool grounds. */
+  --text: #e9e3d7;
+  --muted: #a39c8e;
+  --faint: #6e6a61;
+
+  /* Severity: oxide and lamplight. Row left edge and chip left edge only. */
+  --ok: #3f7d69;
+  --ok-lit: #6cbd9f;
+  --warn: #e38d33;
+  --crit: #cf3b52;
+  --warn-wash: rgba(227, 141, 51, .06);
+  --crit-wash: rgba(207, 59, 82, .10);
+
+  /* Brass: chrome, focus, hover, open state, rules. Never a severity. */
+  --brass: #c9a861;
+  --brass-dim: #6f5c2f;
+
+  /* Texture, not colour: drafting grid and the edge that catches the light. */
+  --blueprint: rgba(104, 150, 196, .055);
+  --lift: rgba(255, 255, 255, .055);
+  --cast: 0 18px 40px -30px #000;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  --display: "Oswald", "Helvetica Neue Condensed", "Arial Narrow", ui-sans-serif, sans-serif;
+  --body: "IBM Plex Sans", ui-sans-serif, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --band: 4px;
+  --radius: 2px;
+  --gap: 18px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background-color: var(--ink);
+  background-image:
+    radial-gradient(1100px 640px at 14% -10%, rgba(126, 160, 200, .06), transparent 70%),
+    repeating-linear-gradient(0deg, var(--blueprint) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(90deg, var(--blueprint) 0 1px, transparent 1px 34px);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 14px/1.45 var(--body);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: var(--grain); opacity: .035;
+}
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+.wrap { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 20px 16px 56px; }
+
+.banner {
+  display: none;
+  background: var(--stone); color: var(--text);
+  border: 1px solid var(--rule); border-left: var(--band) solid var(--crit);
+  border-radius: var(--radius); padding: 11px 14px; margin-bottom: 16px;
+  font-size: 13px; box-shadow: inset 0 1px 0 var(--lift), var(--cast);
+}
+body.offline .banner { display: block; }
+body.offline .masthead, body.offline .grid { opacity: .5; }
+
+/* The masthead is one plate: brand rail above, the count and its chips below. */
+.masthead {
+  position: relative; overflow: hidden;
+  background: linear-gradient(180deg, var(--stone-2), var(--stone) 130px);
+  border: 1px solid var(--rule); border-radius: var(--radius);
+  box-shadow: inset 0 1px 0 var(--lift), var(--cast);
+  margin-bottom: 22px;
+}
+.masthead::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--brass-dim) 8%, var(--brass) 50%, var(--brass-dim) 92%, transparent);
+}
+.masthead:has(.summary.attention) { box-shadow: inset var(--band) 0 0 var(--crit), inset 0 1px 0 var(--lift), var(--cast); }
+
+header.top {
+  position: relative; z-index: 1;
+  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+  padding: 12px 20px 11px; border-bottom: 1px solid var(--rule);
+}
+.brand {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--display); font-size: 19px; font-weight: 500;
+  letter-spacing: .34em; text-transform: uppercase; color: var(--text);
+}
+.brand .mark { flex: 0 0 auto; width: 15px; height: 17px; fill: var(--brass); }
+.freshness { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+/* Only on screen once the viewer has an arrangement to put back. */
+.layout-reset {
+  appearance: none; -webkit-appearance: none; display: none;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  font-family: var(--mono); font-size: 11.5px; color: var(--faint);
+}
+.layout-reset:hover { color: var(--brass); }
+body.has-layout .layout-reset { display: inline-block; }
+
+.summary { position: relative; min-height: 196px; padding: 22px 20px 24px; }
+.summary > * { position: relative; z-index: 1; }
+
+.summary .headline {
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(34px, 5.4vw, 52px); line-height: 1; letter-spacing: .005em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+}
+/* Deco rule: three bars stepping down, the one period device on the page. */
+.summary .headline::after {
+  content: ""; display: block; margin-top: 15px; height: 2px; width: 56px;
+  background: linear-gradient(90deg,
+    var(--brass) 0 24px, transparent 24px 28px,
+    var(--brass-dim) 28px 44px, transparent 44px 48px,
+    var(--brass-dim) 48px 56px);
+}
+.summary.clear .headline { color: var(--ok-lit); }
+.summary.attention .headline { color: var(--crit); }
+.summary .sub { margin-top: 13px; font-size: 13.5px; color: var(--muted); }
+
+
+/* A call board: one line per thing that wants you, severity on its left edge. */
+.chips {
+  margin-top: 16px; max-width: 740px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2px 22px;
+}
+.chip {
+  display: flex; align-items: baseline; gap: 10px; min-width: 0;
+  padding: 6px 0 6px 12px; border-left: var(--band) solid var(--rule-lit);
+}
+.chip.s-ok { border-left-color: var(--ok); }
+.chip.s-warn { border-left-color: var(--warn); }
+.chip.s-crit { border-left-color: var(--crit); }
+.chip .l { flex: 0 1 auto; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .v { flex: 0 0 auto; max-width: 70%; font-family: var(--mono); font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.chip:hover .l { color: var(--brass); }
+.chip.is-stale { opacity: .5; }
+
+/* Panels pack as a register of columns: 1px row tracks with each tile spanning its own
+   measured height, so uneven tiles close up and every slot is addressable. No panel name here. */
+.grid {
+  display: grid; align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1px; grid-auto-flow: row dense;
+  column-gap: var(--gap);
+}
+.grid:has(.panel:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 780px) { .grid:has(.panel:nth-child(2)) { grid-template-columns: minmax(0, 1fr); } }
+/* A tile spans two columns only where two exist; anywhere else the stored span is inert. */
+@media (min-width: 781px) { .grid:has(.panel:nth-child(2)) > .panel.is-wide { grid-column: span 2; } }
+
+.panel {
+  min-width: 0;
+  margin: 0 0 var(--gap);
+  background: var(--stone);
+  border: 1px solid var(--rule); border-top-color: var(--rule-lit);
+  border-radius: var(--radius); overflow: hidden;
+  box-shadow: inset 0 1px 0 var(--lift), var(--cast);
+}
+.panel > .head {
+  display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap;
+  padding: 10px 14px 9px; border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, var(--stone-3), var(--stone-2));
+  box-shadow: inset 0 1px 0 var(--lift);
+  /* The drag surface. touch-action stops the browser claiming the gesture as a scroll. */
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.panel h2 {
+  margin: 0; font-family: var(--display); font-size: 13.5px; font-weight: 500;
+  letter-spacing: .17em; text-transform: uppercase; color: var(--text);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+}
+.panel:has(.row.s-crit:not(.is-collapsed)) > .head { box-shadow: inset 0 1px 0 var(--lift), inset var(--band) 0 0 var(--crit); }
+.panel .meta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+
+.gtoggles { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.gtoggle {
+  appearance: none; -webkit-appearance: none;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--display); font-size: 11.5px; font-weight: 400;
+  letter-spacing: .12em; text-transform: uppercase;
+  color: var(--muted); background: rgba(0, 0, 0, .22);
+  border: 1px solid var(--rule); border-radius: var(--radius);
+  padding: 3px 10px; max-width: 100%; cursor: pointer;
+  transition: color .12s, border-color .12s, background-color .12s;
+}
+.gtoggle .gl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gtoggle:hover { color: var(--text); border-color: var(--brass-dim); }
+.gtoggle[aria-expanded="true"] {
+  color: var(--brass); border-color: var(--brass-dim);
+  box-shadow: inset 2px 0 0 var(--brass);
+}
+.gtoggle .caret {
+  flex: 0 0 auto; width: 0; height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  transition: transform .12s;
+}
+.gtoggle[aria-expanded="true"] .caret { transform: rotate(90deg); }
+
+/* The grip and the width toggle are a group toggle's plate at icon size, so brass still
+   carries interaction state and nothing new enters the palette. */
+.ptools { margin-left: auto; align-self: center; display: flex; align-items: center; gap: 5px; }
+.meta + .ptools { margin-left: 0; }
+.ptool {
+  appearance: none; -webkit-appearance: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 21px; height: 18px; padding: 0; cursor: pointer;
+  color: var(--faint); background: rgba(0, 0, 0, .22);
+  border: 1px solid var(--rule); border-radius: var(--radius);
+  transition: color .12s, border-color .12s;
+}
+.ptool svg { width: 11px; height: 11px; fill: currentColor; }
+.ptool:hover { color: var(--text); border-color: var(--brass-dim); }
+.ptool[aria-pressed="true"] {
+  color: var(--brass); border-color: var(--brass-dim);
+  box-shadow: inset 2px 0 0 var(--brass);
+}
+.ptool.grip { cursor: grab; }
+
+body.is-dragging { cursor: grabbing; }
+body.is-dragging .panel > .head { cursor: grabbing; }
+.panel.is-moving { opacity: .5; outline: 1px solid var(--brass-dim); outline-offset: -1px; }
+.panel.is-grabbed { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+.panel-error {
+  padding: 10px 14px; border-bottom: 1px solid var(--rule);
+  border-left: var(--band) solid var(--crit);
+  background: var(--crit-wash); font-size: 12.5px;
+}
+.panel-error .err { color: var(--crit); display: block; word-break: break-word; }
+.panel-error .lastgood { color: var(--faint); display: block; margin-top: 3px; font-family: var(--mono); font-size: 11px; }
+
+.rows { display: flex; flex-direction: column; }
+.panel.is-stale .rows { opacity: .62; filter: saturate(.55); }
+
+.row {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 9px 14px 9px 12px;
+  border-left: var(--band) solid transparent;
+  border-bottom: 1px solid var(--rule);
+  transition: background-color .12s;
+}
+.row:last-child { border-bottom: 0; }
+.row.is-collapsed { display: none; }
+.row .l { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .v { flex: 0 0 auto; font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  max-width: 78%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row.s-ok { border-left-color: var(--ok); }
+.row.s-warn { border-left-color: var(--warn); background: var(--warn-wash); }
+.row.s-crit { border-left-color: var(--crit); background: var(--crit-wash); }
+.row.s-none { border-left-color: var(--rule-lit); }
+.row.is-urgent .l { font-weight: 600; }
+a.row:hover { background: var(--stone-3); }
+a.row:hover .l { color: var(--brass); }
+
+.empty { padding: 12px 14px; font-size: 13px; color: var(--faint); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .freshness { margin-left: 0; width: 100%; }
+  .summary { min-height: 158px; padding: 20px 16px 22px; }
+  .row .v { max-width: 62%; }
+  header.top { padding: 11px 16px 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner" id="banner"></div>
+
+  <section class="masthead">
+    <header class="top">
+      <span class="brand">
+        <svg class="mark" viewBox="0 0 12 14" aria-hidden="true"><path d="M0 14V9h3V5h2V0h2v5h2v4h3v5z"/></svg>
+        dupin
+      </span>
+      <span class="freshness" id="freshness"></span>
+      <button type="button" class="layout-reset" id="layout-reset">reset layout</button>
+    </header>
+    <div class="summary" id="summary"></div>
+  </section>
+
+  <div class="grid" id="grid"></div>
+  <div class="sr-only" id="live" aria-live="polite"></div>
+</div>
+
+<script>
+"use strict";
+var POLL_MS = 5000;
+var GROUP_STORE = "dupin.groups";
+var LAYOUT_STORE = "dupin.layout";
+var lastRender = null;
+var lastData = null;
+var deferred = null;
+
+function el(tag, cls, text) {
+  var n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+function txt(v) { return v == null ? "" : String(v); }
+
+function icon(path) {
+  var ns = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 12 12");
+  svg.setAttribute("aria-hidden", "true");
+  var d = document.createElementNS(ns, "path");
+  d.setAttribute("d", path);
+  svg.appendChild(d);
+  return svg;
+}
+
+function ago(seconds) {
+  if (!isFinite(seconds)) return "never";
+  var s = Math.max(0, Math.round(seconds));
+  if (s < 60) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  if (s < 86400) return Math.round(s / 3600) + "h ago";
+  return Math.round(s / 86400) + "d ago";
+}
+
+function stamp(node, ts, prefix, fallback) {
+  node.dataset.agoTs = ts ? String(ts) : "";
+  node.dataset.agoPrefix = prefix || "";
+  node.dataset.agoFallback = fallback || "";
+  paint(node);
+  return node;
+}
+
+function paint(node) {
+  var ts = parseFloat(node.dataset.agoTs);
+  if (!ts) { node.textContent = node.dataset.agoFallback; return; }
+  node.textContent = node.dataset.agoPrefix + ago(Date.now() / 1000 - ts);
+}
+
+function band(status) {
+  return (status === "ok" || status === "warn" || status === "crit") ? "s-" + status : "s-none";
+}
+
+// Collector output reaches href unfiltered; only navigable schemes are allowed through.
+function safeHref(href) {
+  if (typeof href !== "string" || !href) return null;
+  try {
+    var u = new URL(href, location.origin);
+    return (u.protocol === "http:" || u.protocol === "https:") ? u.href : null;
+  } catch (e) { return null; }
+}
+
+function linked(fallbackTag, cls, href) {
+  var safe = safeHref(href);
+  var node = el(safe ? "a" : fallbackTag, cls);
+  if (safe) { node.href = safe; node.target = "_blank"; node.rel = "noopener noreferrer"; }
+  return node;
+}
+
+function rowNode(row) {
+  var node = linked("div", "row " + band(row.status), row.href);
+  if (row.urgent) node.classList.add("is-urgent");
+  node.appendChild(el("span", "l", txt(row.label)));
+  node.appendChild(el("span", "v", txt(row.value)));
+  return node;
+}
+
+function chipNode(item) {
+  var node = linked("span", "chip " + band(item.status), item.href);
+  if (item.stale) node.classList.add("is-stale");
+  var value = txt(item.value);
+  node.appendChild(el("span", "l", txt(item.label)));
+  if (value) node.appendChild(el("span", "v", value));
+  return node;
+}
+
+// The in-memory copy is the source of truth, so a poll mid-session cannot undo a
+// toggle and a storage that throws or returns nothing costs only the memory of it.
+var groupOpen = (function () {
+  try {
+    var parsed = JSON.parse(window.localStorage.getItem(GROUP_STORE));
+    return (parsed && typeof parsed === "object") ? parsed : {};
+  } catch (e) { return {}; }
+})();
+
+function saveGroupState() {
+  try { window.localStorage.setItem(GROUP_STORE, JSON.stringify(groupOpen)); } catch (e) {}
+}
+
+function groupId(panelName, key) { return panelName + "/" + key; }
+
+// Null prototype: a collector key of "toString" must not resolve to an inherited member.
+function readGroups(panelName, declared) {
+  var list = [], byKey = Object.create(null);
+  if (!Array.isArray(declared)) return { list: list, byKey: byKey };
+  declared.forEach(function (g) {
+    if (!g || typeof g.key !== "string" || !g.key || byKey[g.key]) return;
+    var stored = groupOpen[groupId(panelName, g.key)];
+    var group = {
+      key: g.key,
+      label: txt(g.label) || g.key,
+      open: typeof stored === "boolean" ? stored : g.hidden !== true,
+      count: 0,
+      // A collector may declare the number the toggle shows when the rows behind
+      // it are a subset of what the group stands for.
+      shown: typeof g.count === "number" && isFinite(g.count) ? g.count : null
+    };
+    list.push(group);
+    byKey[g.key] = group;
+  });
+  return { list: list, byKey: byKey };
+}
+
+function rowList(byKey, rows) {
+  var list = el("div", "rows");
+  rows.forEach(function (row) {
+    var node = rowNode(row);
+    // A row naming a group nobody declared is just an ungrouped row.
+    var group = typeof row.group === "string" ? byKey[row.group] : null;
+    if (group) {
+      group.count++;
+      node.dataset.group = group.key;
+      if (!group.open) node.classList.add("is-collapsed");
+    }
+    list.appendChild(node);
+  });
+  return list;
+}
+
+function toggleButton(panelName, group, list) {
+  var btn = el("button", "gtoggle");
+  btn.type = "button";
+  btn.setAttribute("aria-expanded", group.open ? "true" : "false");
+  btn.appendChild(el("span", "caret"));
+  btn.appendChild(el("span", "gl", group.label + " (" +
+    (group.shown === null ? group.count : group.shown) + ")"));
+  btn.addEventListener("click", function () {
+    group.open = !group.open;
+    groupOpen[groupId(panelName, group.key)] = group.open;
+    saveGroupState();
+    btn.setAttribute("aria-expanded", group.open ? "true" : "false");
+    // Matched field by field: the key is collector input, so a selector built
+    // from it would be an injection.
+    for (var i = 0; i < list.children.length; i++) {
+      var child = list.children[i];
+      if (child.dataset.group === group.key) child.classList.toggle("is-collapsed", !group.open);
+    }
+  });
+  return btn;
+}
+
+function toggleBar(panelName, groups, list) {
+  var bar = null;
+  groups.forEach(function (group) {
+    if (!group.count) return;
+    if (!bar) bar = el("div", "gtoggles");
+    bar.appendChild(toggleButton(panelName, group, list));
+  });
+  return bar;
+}
+
+var GRIP_PATH = "M2 1h2v2H2zM8 1h2v2H8zM2 5h2v2H2zM8 5h2v2H8zM2 9h2v2H2zM8 9h2v2H8z";
+var WIDTH_PATH = "M0 6l3-3v2h6V3l3 3-3 3V7H3v2z";
+
+// Same contract as the group state: memory is the source of truth, so storage that
+// throws costs the viewer the memory of an arrangement, never the arrangement itself.
+var layout = (function () {
+  var out = { order: [], span: Object.create(null) }, parsed;
+  try { parsed = JSON.parse(window.localStorage.getItem(LAYOUT_STORE)); } catch (e) { return out; }
+  if (!parsed || typeof parsed !== "object") return out;
+  if (Array.isArray(parsed.order)) {
+    parsed.order.forEach(function (n) {
+      if (typeof n === "string" && n && out.order.indexOf(n) < 0) out.order.push(n);
+    });
+  }
+  if (parsed.span && typeof parsed.span === "object") {
+    Object.keys(parsed.span).forEach(function (n) { if (parsed.span[n] === 2) out.span[n] = 2; });
+  }
+  return out;
+})();
+
+var drag = null;
+var grabbed = null;
+
+function grid() { return document.getElementById("grid"); }
+
+function announce(msg) { document.getElementById("live").textContent = msg; }
+
+function customised() { return layout.order.length > 0 || Object.keys(layout.span).length > 0; }
+
+function saveLayout() {
+  document.body.classList.toggle("has-layout", customised());
+  try { window.localStorage.setItem(LAYOUT_STORE, JSON.stringify(layout)); } catch (e) {}
+}
+
+// Collector order is the default, and a stored arrangement reorders only the panels it
+// names: a collector the viewer has never moved lands after every one they have.
+function arrange(panels) {
+  var placed = [], fresh = [];
+  panels.forEach(function (p) { (layout.order.indexOf(p.name) < 0 ? fresh : placed).push(p); });
+  placed.sort(function (a, b) { return layout.order.indexOf(a.name) - layout.order.indexOf(b.name); });
+  return placed.concat(fresh);
+}
+
+// A panel the payload has dropped keeps its stored place instead of being forgotten;
+// it is simply never rendered while it is gone.
+function captureOrder() {
+  var kids = grid().children, names = [];
+  for (var i = 0; i < kids.length; i++) names.push(kids[i].dataset.panel);
+  layout.order = names.concat(layout.order.filter(function (n) { return names.indexOf(n) < 0; }));
+  saveLayout();
+}
+
+// Row tracks are 1px, so a tile's span is its own height plus the gutter it carries.
+function measureAll() {
+  var kids = grid().children;
+  if (!kids.length) return;
+  var gap = parseFloat(window.getComputedStyle(kids[0]).marginBottom) || 0;
+  for (var i = 0; i < kids.length; i++) {
+    kids[i].style.gridRowEnd =
+      "span " + Math.max(1, Math.ceil(kids[i].getBoundingClientRect().height + gap));
+  }
+}
+
+// A group collapsing changes a tile's height without a rebuild, so the span follows the box.
+var sizeWatch = new ResizeObserver(measureAll);
+
+function positionOf(panel) {
+  return Array.prototype.indexOf.call(grid().children, panel) + 1;
+}
+
+function announcePosition(panel, title) {
+  announce(title + ", position " + positionOf(panel) + " of " + grid().children.length);
+}
+
+function setGrabbed(next) {
+  if (grabbed) {
+    grabbed.panel.classList.remove("is-grabbed");
+    grabbed.btn.setAttribute("aria-pressed", "false");
+  }
+  grabbed = next;
+  if (next) {
+    next.panel.classList.add("is-grabbed");
+    next.btn.setAttribute("aria-pressed", "true");
+  }
+}
+
+function moveBy(panel, step) {
+  var kids = Array.prototype.slice.call(grid().children);
+  var to = kids.indexOf(panel) + step;
+  if (to < 0 || to >= kids.length) return;
+  grid().insertBefore(panel, step < 0 ? kids[to] : kids[to].nextSibling);
+  captureOrder();
+}
+
+// Drag-and-drop is a mouse, so the grip is the same move expressed as a button.
+function attachGrip(panel, btn, title) {
+  btn.addEventListener("click", function () {
+    var holding = grabbed !== null && grabbed.panel === panel;
+    setGrabbed(holding ? null : { panel: panel, btn: btn });
+    if (holding) announcePosition(panel, title);
+    else announce(title + " picked up. Arrow keys move it, Enter or Escape drops it.");
+  });
+  btn.addEventListener("keydown", function (ev) {
+    if (grabbed === null || grabbed.panel !== panel) return;
+    if (ev.key === "Escape") { ev.preventDefault(); setGrabbed(null); announcePosition(panel, title); return; }
+    var step = (ev.key === "ArrowLeft" || ev.key === "ArrowUp") ? -1
+             : (ev.key === "ArrowRight" || ev.key === "ArrowDown") ? 1 : 0;
+    if (!step) return;
+    ev.preventDefault();
+    moveBy(panel, step);
+    btn.focus();  // insertBefore detaches the node, and focus leaves with it
+    announcePosition(panel, title);
+  });
+}
+
+// Panels are content-sized, so width is a column span and not a pixel count: free
+// resizing would only buy dead space under the last row.
+function attachWidth(panel, btn, name, title) {
+  var apply = function (wide) {
+    panel.classList.toggle("is-wide", wide);
+    btn.setAttribute("aria-pressed", wide ? "true" : "false");
+    btn.setAttribute("aria-label", (wide ? "Narrow " : "Widen ") + title);
+  };
+  apply(layout.span[name] === 2);
+  btn.addEventListener("click", function () {
+    var wide = !panel.classList.contains("is-wide");
+    if (wide) layout.span[name] = 2; else delete layout.span[name];
+    apply(wide);
+    saveLayout();
+    measureAll();
+    announce(title + (wide ? " widened to two columns" : " narrowed to one column"));
+  });
+}
+
+function toolBar(panel, name, title) {
+  var bar = el("div", "ptools");
+  [["grip", "Move " + title, GRIP_PATH], ["width", "Widen " + title, WIDTH_PATH]]
+    .forEach(function (spec) {
+      var btn = el("button", "ptool " + spec[0]);
+      btn.type = "button";
+      btn.setAttribute("aria-label", spec[1]);
+      btn.setAttribute("aria-pressed", "false");
+      btn.appendChild(icon(spec[2]));
+      bar.appendChild(btn);
+    });
+  attachGrip(panel, bar.children[0], title);
+  attachWidth(panel, bar.children[1], name, title);
+  return bar;
+}
+
+// The tile stays in flow and the grid repacks under the pointer, so what the viewer
+// sees mid-drag is the layout they are about to get.
+function dropAt(panel, x, y) {
+  var box = grid();
+  var under = document.elementFromPoint(x, y);
+  var over = under ? under.closest(".panel") : null;
+  if (over && over !== panel && over.parentNode === box) {
+    var rect = over.getBoundingClientRect();
+    box.insertBefore(panel, y > rect.top + rect.height / 2 ? over.nextSibling : over);
+  } else if (!over && y > box.getBoundingClientRect().bottom) {
+    box.appendChild(panel);
+  }
+}
+
+function onDragMove(ev) {
+  if (drag === null || ev.pointerId !== drag.id) return;
+  if (!drag.live) {
+    if (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) < 5) return;
+    drag.live = true;
+    setGrabbed(null);
+    document.body.classList.add("is-dragging");
+    drag.panel.classList.add("is-moving");
+  }
+  ev.preventDefault();
+  dropAt(drag.panel, ev.clientX, ev.clientY);
+}
+
+function endDrag(ev) {
+  if (drag === null || ev.pointerId !== drag.id) return;
+  var done = drag;
+  drag = null;
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", endDrag);
+  window.removeEventListener("pointercancel", endDrag);
+  document.body.classList.remove("is-dragging");
+  done.panel.classList.remove("is-moving");
+  if (done.live) { captureOrder(); announcePosition(done.panel, done.title); }
+  flushDeferred();
+}
+
+// Listening on the header and never through a control inside it: a row is a link, and
+// a click in one must still follow its href.
+function attachDrag(panel, surface, title) {
+  surface.addEventListener("pointerdown", function (ev) {
+    if (drag !== null || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+    if (ev.target.closest("button, a")) return;
+    drag = { panel: panel, title: title, id: ev.pointerId, x: ev.clientX, y: ev.clientY, live: false };
+    window.addEventListener("pointermove", onDragMove);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+  });
+}
+
+function renderSummary(data) {
+  var box = document.getElementById("summary");
+  box.textContent = "";
+  var urgent = data.urgent || [];
+  if (!urgent.length) {
+    // Quiet and unconfigured are different facts, so they never share a line.
+    var configured = !!(data.panels && data.panels.length);
+    box.className = "summary clear";
+    box.appendChild(el("div", "headline", configured ? "Nothing on the signal" : "Nothing wired up"));
+    box.appendChild(el("div", "sub", configured
+      ? "Every collector reported in. Nothing is calling."
+      : "No collectors installed — see CONTRACT.md to add one."));
+    return;
+  }
+  box.className = "summary attention";
+  box.appendChild(el("div", "headline", urgent.length + (urgent.length === 1 ? " thing needs you" : " things need you")));
+  var chips = el("div", "chips");
+  urgent.forEach(function (item) { chips.appendChild(chipNode(item)); });
+  box.appendChild(chips);
+}
+
+function errorNode(panel) {
+  var box = el("div", "panel-error");
+  box.appendChild(el("span", "err", txt(panel.error) || "collector failed"));
+  box.appendChild(stamp(el("span", "lastgood"), panel.last_success_ts, "last good: ", "last good: never"));
+  return box;
+}
+
+function panelNode(panel) {
+  var name = txt(panel.name), title = txt(panel.title);
+  var node = el("section", "panel" + (panel.stale ? " is-stale" : ""));
+  node.dataset.panel = name;
+  var head = el("div", "head");
+  head.appendChild(el("h2", null, title));
+  if (panel.ok) head.appendChild(stamp(el("span", "meta"), panel.ts, "updated ", "never run"));
+  head.appendChild(toolBar(node, name, title));
+  attachDrag(node, head, title);
+  node.appendChild(head);
+  if (!panel.ok) node.appendChild(errorNode(panel));
+
+  var rows = panel.rows || [];
+  if (!rows.length) {
+    if (panel.ok) node.appendChild(el("div", "empty", "nothing to report"));
+    return node;
+  }
+  var groups = readGroups(name, panel.groups);
+  var list = rowList(groups.byKey, rows);
+  node.appendChild(list);
+  var bar = toggleBar(name, groups.list, list);
+  if (bar) head.appendChild(bar);
+  return node;
+}
+
+// generated_at moves every poll; nothing else does unless a collector ran. Skipping the
+// rebuild when only it changed keeps focus, hover and selection alive across polls.
+function renderKey(data) {
+  return JSON.stringify(data, function (k, v) { return k === "generated_at" ? 0 : v; });
+}
+
+function render(data) {
+  stamp(document.getElementById("freshness"), data.generated_at, "updated ", "no data yet");
+  lastData = data;
+  // A rebuild mid-drag would tear the tile out from under the pointer, so the poll waits.
+  if (drag !== null) { deferred = data; return; }
+  var key = renderKey(data);
+  if (key === lastRender) return;
+  lastRender = key;
+  renderSummary(data);
+  var box = grid();
+  setGrabbed(null);
+  box.textContent = "";
+  sizeWatch.disconnect();
+  arrange(data.panels || []).forEach(function (panel) {
+    var node = panelNode(panel);
+    box.appendChild(node);
+    sizeWatch.observe(node);
+  });
+  measureAll();
+}
+
+function flushDeferred() {
+  if (deferred === null) return;
+  var data = deferred;
+  deferred = null;
+  render(data);
+}
+
+function setOffline(reason) {
+  document.body.classList.add("offline");
+  document.getElementById("banner").textContent =
+    "dupin server is not responding (" + reason + "). "
+    + (lastRender ? "Everything below is frozen at the last good fetch." : "No data has been received yet.");
+}
+
+function tick() {
+  fetch("/data.json", { cache: "no-store" })
+    .then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      document.body.classList.remove("offline");
+      render(data);
+    })
+    .catch(function (err) { setOffline(err.message || "fetch failed"); });
+}
+
+document.getElementById("layout-reset").addEventListener("click", function () {
+  layout.order = [];
+  layout.span = Object.create(null);
+  try { window.localStorage.removeItem(LAYOUT_STORE); } catch (e) {}
+  document.body.classList.remove("has-layout");
+  lastRender = null;
+  if (lastData) render(lastData);
+  announce("Layout reset to collector order");
+});
+
+document.body.classList.toggle("has-layout", customised());
+window.addEventListener("resize", measureAll);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAll);
+
+setInterval(function () {
+  var nodes = document.querySelectorAll("[data-ago-ts]");
+  for (var i = 0; i < nodes.length; i++) paint(nodes[i]);
+}, 1000);
+setInterval(tick, POLL_MS);
+tick();
+</script>
+</body>
+</html>

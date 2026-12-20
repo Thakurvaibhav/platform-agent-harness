@@ -1,0 +1,70 @@
+# dupin configuration — EXAMPLE ONLY.
+#
+# The real file lives at ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf and never
+# ships: it holds an API key. Copy this file there and fill in the placeholders.
+#
+#   cp dupin.conf.example ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf
+#
+# Sourced by serve.sh and by every collector, after ~/.agent-knowledge/env.sh.
+# Both files are optional; a collector missing a key it needs reports that key by
+# name instead of guessing.
+#
+# Every assignment below uses the ${VAR:-default} form on purpose: an environment
+# variable set before dupin starts WINS over this file. Sourcing a plain
+# assignment would silently overwrite a deliberate `DUPIN_PORT=9000 dupin`, which
+# is the opposite of what an operator means by setting it. Keep the form when you
+# add a key.
+
+# Port the dashboard binds on (127.0.0.1 only). Default 8787.
+export DUPIN_PORT="${DUPIN_PORT:-8787}"
+
+# --- GitHub (prs collector) ---------------------------------------------------
+# Repositories to watch, space-separated "owner/repo". Uses the gh CLI's own auth,
+# so `gh auth status` must be green; no token is stored here.
+export DUPIN_GH_REPOS="${DUPIN_GH_REPOS:-owner/repo-one owner/repo-two}"
+
+# Your GitHub login, used to split "mine" from "review requested".
+export DUPIN_GH_USER="${DUPIN_GH_USER:-your-github-login}"
+
+# Check-context substrings whose failure is never worth reporting, space-separated.
+# Substring match, so "flaky-" covers every flaky-* check. Applies ONLY when the
+# repo's required-check list cannot be read; a failing REQUIRED check is always
+# reported, because it blocks the merge. Default empty.
+export DUPIN_CI_IGNORE="${DUPIN_CI_IGNORE:-}"
+
+# --- Linear (linear collector) ------------------------------------------------
+# Personal API key from Linear > Settings > Security & access > Personal API keys.
+# This is the secret that keeps this file out of git.
+# Secrets are assigned PLAINLY, not with ${VAR:-...}: a rotated key must take
+# effect on the next poll. The env-wins form let a stale key inherited by a
+# long-lived server beat the file, and the panel reported "invalid or revoked"
+# rather than "I am ignoring your edit". Everything else keeps env-wins so
+# `DUPIN_PORT=9000 dupin` still works.
+export DUPIN_LINEAR_API_KEY="lin_api_REPLACE_ME"
+
+# Restrict the tickets panel to one Linear team by key (e.g. PLAT). Leave empty
+# to show assigned issues from every team.
+export DUPIN_LINEAR_TEAM="${DUPIN_LINEAR_TEAM:-}"
+
+# The email on your Linear account, used to select your assigned issues.
+export DUPIN_LINEAR_USER_EMAIL="${DUPIN_LINEAR_USER_EMAIL:-you@example.com}"
+
+# --- Cloud auth (auth collector) ----------------------------------------------
+# AWS profiles whose SSO/session expiry should be watched, space-separated.
+# Profiles already present in ~/.aws/config are picked up on their own; list one
+# here only to be told when it has no session at all.
+export DUPIN_AWS_PROFILES="${DUPIN_AWS_PROFILES:-profile-one profile-two}"
+
+# The gcloud account is read from the active gcloud configuration, so there is
+# nothing to set here.
+
+# --- Harness health (harness collector) ---------------------------------------
+# Seconds a drift-check result is cached. The check costs ~1s and the numbers it
+# reports move on the scale of days, so the tier-1 poll serves it from cache and
+# only pays that second when the cache ages out. Default 300.
+export DUPIN_DRIFT_TTL="${DUPIN_DRIFT_TTL:-300}"
+
+# Rows that must never claim the summary line, as "<panel>:<label prefix>".
+# The row still shows with its own colour and its fix command; it just stops
+# saying "needs you". AWS SSO expiry is routine here and not worth interrupting.
+export DUPIN_URGENT_MUTE="${DUPIN_URGENT_MUTE:-}"

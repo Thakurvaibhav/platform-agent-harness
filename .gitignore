@@ -8,6 +8,8 @@
 kubeconfig*
 auth*
 *oauth*
+# A dashboard collector that reads session expiry times only, never a credential.
+!agent-knowledge/dupin/collect/auth.sh
 *.token
 *.secret
 
