@@ -8,8 +8,8 @@ dupin_config() {
   if [ -f "${HARNESS_HOME:-$HOME/.agent-knowledge}/env.sh" ]; then
     . "${HARNESS_HOME:-$HOME/.agent-knowledge}/env.sh"
   fi
-  if [ -n "${ACTIVE_ORG:-}" ] && [ -f "${HARNESS_HOME:-$HOME/.agent-knowledge}/orgs/$ACTIVE_ORG/dupin.conf" ]; then
-    . "${HARNESS_HOME:-$HOME/.agent-knowledge}/orgs/$ACTIVE_ORG/dupin.conf"
+  if [ -f "${HARNESS_HOME:-$HOME/.agent-knowledge}/orgs/${ACTIVE_ORG:-default}/dupin.conf" ]; then
+    . "${HARNESS_HOME:-$HOME/.agent-knowledge}/orgs/${ACTIVE_ORG:-default}/dupin.conf"
   fi
   return 0
 }

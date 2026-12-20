@@ -13,7 +13,7 @@ dupin_config
 # `parse` feeds a saved GraphQL response to the same code path as `run`
 # (offline verification); it needs no key.
 if [ "$1" = run ] && [ -z "${DUPIN_LINEAR_API_KEY:-}" ]; then
-  dupin_fail "DUPIN_LINEAR_API_KEY not set — add it to orgs/${ACTIVE_ORG:-<org>}/dupin.conf"
+  dupin_fail "DUPIN_LINEAR_API_KEY not set: add it to orgs/${ACTIVE_ORG:-default}/dupin.conf"
 fi
 
 # The key reaches python via the environment only: never argv, never a file.

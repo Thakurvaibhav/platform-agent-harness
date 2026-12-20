@@ -27,8 +27,8 @@ Put that in `~/.zshrc` (or `~/.bashrc`) and reload.
 
 ```sh
 cp ~/.agent-knowledge/dupin/dupin.conf.example \
-   ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf
-chmod 600 ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf
+   ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf
+chmod 600 ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf
 ```
 
 The real conf lives there and **never ships** — it holds a Linear API key. Every

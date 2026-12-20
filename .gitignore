@@ -57,5 +57,8 @@ cli-hints.json
 # Resolved harness settings: real estate paths, derived from config.template
 config.sh
 
+# dupin's real config holds a tracker API key; only the example ships
+dupin.conf
+
 # Sanitization seed (real org-specific names, not for public commit)
 .redaction-denylist
