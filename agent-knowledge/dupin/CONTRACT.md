@@ -67,7 +67,7 @@ Sourcing the two config files, and emitting the failure payload, are identical i
 every collector, so they live once in `collect/_lib.bash`:
 
     . "$(dirname "$0")/_lib.bash" || exit 1
-    dupin_config                        # env.sh, then orgs/$ACTIVE_ORG/dupin.conf
+    dupin_config                        # env.sh, then orgs/${ACTIVE_ORG:-default}/dupin.conf
     ...
     dupin_fail "gh: not installed"      # the ok:false payload on stdout, exit 0
 
@@ -100,7 +100,7 @@ hand, and adding a panel is still adding one file.
   to corrupt the payload. Do not assume `jq` exists.
 - **Config comes from two files, both sourced, neither required to exist:**
   `$HOME/.agent-knowledge/env.sh`, then
-  `$HOME/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf`.
+  `$HOME/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf`.
   Secrets and employer-specific values live only in the second, which never
   ships. A missing config key is an `ok:false` with a message naming the key,
   never a crash and never a guess.

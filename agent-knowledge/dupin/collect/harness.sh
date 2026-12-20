@@ -245,6 +245,7 @@ try:
     reads = load_metric("learning-reads.json")
     cites = load_metric("learning-usage.json")
 except (OSError, ValueError) as exc:
+    reads = cites = None
     unavailable("Citation rate", "learning metrics: %s" % type(exc).__name__)
 
 if reads is not None:
@@ -346,6 +347,7 @@ if _wq:
 else:
     row("ok", "Search · weak", "no flagged queries logged yet")
 
+if reads is not None:
     # The read log has no timestamp but is append-only, so its tail IS the recent
     # window, with no extra state to keep.
     recent = collections.Counter()

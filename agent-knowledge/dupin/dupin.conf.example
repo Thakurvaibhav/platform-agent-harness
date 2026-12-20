@@ -1,9 +1,9 @@
 # dupin configuration — EXAMPLE ONLY.
 #
-# The real file lives at ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf and never
+# The real file lives at ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf and never
 # ships: it holds an API key. Copy this file there and fill in the placeholders.
 #
-#   cp dupin.conf.example ~/.agent-knowledge/orgs/$ACTIVE_ORG/dupin.conf
+#   cp dupin.conf.example ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf
 #
 # Sourced by serve.sh and by every collector, after ~/.agent-knowledge/env.sh.
 # Both files are optional; a collector missing a key it needs reports that key by
