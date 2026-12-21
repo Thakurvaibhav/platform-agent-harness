@@ -169,6 +169,39 @@ path. Both are read on every search, so nothing has to be promoted before it can
 automatic pass that silently rewrites the corpus is not something you want to discover afterwards.
 The full compaction and recovery story is in [`LIFECYCLE.md`](LIFECYCLE.md).
 
+## dupin: what needs you now
+
+The agents and the hive leave work behind: PRs waiting on someone, tasks blocked on other tasks, a
+consolidation pass overdue, a cloud login about to lapse. [`dupin`](agent-knowledge/dupin/) is the
+human's view of all of it, one local page kept open on a second monitor. Rows that need you claim
+the summary line at the top; bands you do not always want on screen start collapsed.
+
+| Panel | What it shows |
+| --- | --- |
+| In flight | Your open PRs: a failing required check, changes requested, conflicts, ready to merge (approved, not a draft, checks green, mergeable), no human review after three days. Reviews this harness posts do not count. |
+| bd bench | The `bd` task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles. |
+| My tickets | Linear issues assigned to you. Only Urgent claims the summary line. |
+| Harness health | Hive size against the consolidation threshold, drift warnings, weak searches, docs never read. |
+| Cloud auth | gcloud and AWS SSO expiry, read from cached files only. |
+
+![dupin, rendered from synthetic fixture data](docs/dupin.png)
+
+Written for macOS (stock bash 3.2, `/usr/bin/python3`, stdlib only), bound to `127.0.0.1`. From
+the clone:
+
+```bash
+mkdir -p ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}
+cp agent-knowledge/dupin/dupin.conf.example ~/.agent-knowledge/orgs/${ACTIVE_ORG:-default}/dupin.conf
+agent-knowledge/dupin/serve.sh            # starts, waits for /healthz, opens http://127.0.0.1:8787
+agent-knowledge/dupin/serve.sh stop       # also: status, logs, restart
+```
+
+Each panel needs its own tool (`gh`, `bd`, a Linear API key in that config, an `aws` or `gcloud`
+login) and names what is missing instead of guessing. A failed fetch keeps the last good rows and
+says how old they are. A panel is one script that prints JSON, so adding one is adding a file
+([`CONTRACT.md`](agent-knowledge/dupin/CONTRACT.md)). Everything else is in
+[`agent-knowledge/dupin/README.md`](agent-knowledge/dupin/README.md).
+
 ## Quickstart
 
 **The knowledge layer on its own.** It is usable without the rest of the repo.
@@ -188,6 +221,8 @@ echo '. "$HOME/.agent-knowledge/env.sh"' >> ~/.zshrc
 ships generic defaults only. Capture (`learn.sh`) needs [`bd`](https://github.com/steveyegge/beads);
 search works without it. [`agent-knowledge/README.md`](agent-knowledge/README.md) is the full
 reference, including the known limits.
+
+**The dashboard.** Optional, and runs from the clone: [dupin](#dupin-what-needs-you-now) above.
 
 **The whole harness in your infra repo.**
 
@@ -214,6 +249,7 @@ to a protected branch. Examples and templates use synthetic placeholders only, `
 | Path | What it holds |
 | --- | --- |
 | [`agent-knowledge/`](agent-knowledge/) | The knowledge home: both tiers, the search and capture scripts, usage telemetry. Standalone. |
+| [`agent-knowledge/dupin/`](agent-knowledge/dupin/) | The local dashboard above: what needs you now, one collector script per panel. [Details](agent-knowledge/dupin/README.md). |
 | [`core/protocols/`](core/protocols/) | 11 canonical protocols: delegation, memory, knowledge tiers, safety, PR review, code quality. |
 | [`core/agents/`](core/agents/) | 8 specialist roles with scoped responsibilities and explicit constraints. |
 | [`core/hooks/`](core/hooks/) | The gates above, plus compaction checkpointing and `rtk` prefixing. [Details](core/hooks/README.md). |

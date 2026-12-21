@@ -273,6 +273,7 @@
     <ol class="rail rail-adopt">
     <li><a href="#runtimes">Six runtimes</a></li>
     <li><a href="#skills">Sixteen skills</a></li>
+    <li><a href="#dupin">What needs you now</a></li>
     <li><a href="#start">Five-minute adoption</a></li>
     <li><a href="#author">Who wrote it</a></li>
     </ol>
@@ -788,7 +789,7 @@
 </section>
 </div>
 
-<div class="pane" id="p-adopt" data-sections="runtimes skills start author">
+<div class="pane" id="p-adopt" data-sections="runtimes skills dupin start author">
 <section id="runtimes">
   <div class="eyebrow">Where it runs</div>
   <h2>Six runtimes, one instruction contract</h2>
@@ -841,6 +842,38 @@
   </div>
 
   <p class="note">Three domain packs ship alongside them &mdash; Kubernetes safety rules, Helm essentials, observability wiring &mdash; plus templates for the instruction contract, a dispatch prompt, a validation contract and a redaction denylist. The packs are the part that is specific to this kind of work; everything else is not.</p>
+</section>
+
+<section id="dupin">
+  <div class="eyebrow">For the human</div>
+  <h2>One page that says what needs you now</h2>
+  <p class="sub">Everything else here is written for agents. dupin is written for the person they work for: a local page, kept open on a second monitor, built from what the agents and the hive left waiting. Rows that need you claim the line at the top; bands you do not always want on screen start collapsed.</p>
+
+  <figure>
+    <img src="dupin.png" alt="dupin showing five things that need you, above three panels: open pull requests, assigned tickets, and the task graph with Ready, Blocked, Deferred and Closed toggles.">
+    <figcaption>Rendered through the real collectors from synthetic fixture data. A failing required check, a PR ready to merge and an urgent ticket reach the summary line; a draft and a PR still awaiting its first review do not.</figcaption>
+  </figure>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Panel</th><th>What it shows</th></tr></thead>
+      <tbody>
+        <tr><td class="ag">In flight</td><td>Your open PRs: a failing required check, changes requested, conflicts, ready to merge, no human review after three days. Ready means approved, not a draft, checks green and mergeable, all four.</td></tr>
+        <tr><td class="ag">bd bench</td><td>The task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles.</td></tr>
+        <tr><td class="ag">My tickets</td><td>Linear issues assigned to you. Only Urgent claims the summary line.</td></tr>
+        <tr><td class="ag">Harness health</td><td>Hive size against the consolidation threshold, drift warnings, weak searches, docs never read.</td></tr>
+        <tr><td class="ag">Cloud auth</td><td>gcloud and AWS SSO expiry, read from cached files only.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <ol class="steps">
+    <li><b>Copy the example config</b> from <code>agent-knowledge/dupin/dupin.conf.example</code> to <code>~/.agent-knowledge/orgs/default/dupin.conf</code> (the <code>ACTIVE_ORG</code> directory instead of <code>default</code>, if you set one) and fill in what your panels need.</li>
+    <li><b>Start it</b> with <code>agent-knowledge/dupin/serve.sh</code>. It waits for <code>/healthz</code>, then opens <code>http://127.0.0.1:8787</code>.</li>
+    <li><b>Stop it</b> with <code>serve.sh stop</code>. <code>serve.sh status</code> shows each panel's last success and last error.</li>
+  </ol>
+
+  <p class="note">Written for macOS: stock bash, stdlib Python, no build step, bound to 127.0.0.1. Collectors only read. A failed fetch keeps the last good rows and says how old they are, so the page never shows a number with no fetch behind it. A panel is one script that prints JSON, and adding one is adding a file. <a href="https://github.com/Thakurvaibhav/platform-agent-harness/tree/main/agent-knowledge/dupin">Source and collector contract</a>.</p>
 </section>
 
 <section id="start">

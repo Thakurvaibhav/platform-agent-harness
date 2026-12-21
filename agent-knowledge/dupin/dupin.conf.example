@@ -64,6 +64,11 @@ export DUPIN_AWS_PROFILES="${DUPIN_AWS_PROFILES:-profile-one profile-two}"
 # only pays that second when the cache ages out. Default 300.
 export DUPIN_DRIFT_TTL="${DUPIN_DRIFT_TTL:-300}"
 
+# Heat map: how many of the most recent reads count as "recent" (a file with none
+# is marked idle), and the read count at which a never-cited file turns amber.
+export DUPIN_HEAT_WINDOW="${DUPIN_HEAT_WINDOW:-500}"
+export DUPIN_HEAT_COLD_READS="${DUPIN_HEAT_COLD_READS:-20}"
+
 # Rows that must never claim the summary line, as "<panel>:<label prefix>".
 # The row still shows with its own colour and its fix command; it just stops
 # saying "needs you". AWS SSO expiry is routine here and not worth interrupting.
