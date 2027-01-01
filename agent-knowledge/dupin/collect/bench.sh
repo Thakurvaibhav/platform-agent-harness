@@ -50,8 +50,8 @@ def out(obj):
     sys.exit(0)
 
 
-def fail(msg):
-    out({"ok": False, "error": msg, "rows": []})
+def fail(msg, **extra):
+    out(dict({"ok": False, "error": msg, "rows": []}, **extra))
 
 
 def load_tasks():
@@ -68,12 +68,12 @@ def load_tasks():
     except FileNotFoundError:
         fail("bd: not installed")
     except subprocess.TimeoutExpired:
-        fail("bd: list timed out after %ds" % BD_TIMEOUT)
+        fail("bd: list timed out after %ds" % BD_TIMEOUT, light="crit")
     except OSError as e:
         fail("bd: could not run (%s)" % type(e).__name__)
     if p.returncode != 0:
         why = p.stderr.decode("utf-8", "replace").strip().replace("\n", " ")
-        fail("bd: list failed (%s)" % (why[:120] or "exit %d" % p.returncode))
+        fail("bd: list failed (%s)" % (why[:120] or "exit %d" % p.returncode), light="crit")
     try:
         tasks = json.loads(p.stdout.decode("utf-8", "replace"))
     except ValueError:
@@ -447,5 +447,7 @@ if tracker_err:
 res = {"ok": True, "rows": rows}
 if groups:
     res["groups"] = groups
+if sys.argv[1] == "run":
+    res["light"] = "ok"
 out(res)
 PYEOF

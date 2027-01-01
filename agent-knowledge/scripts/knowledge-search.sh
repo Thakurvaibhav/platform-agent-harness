@@ -124,8 +124,8 @@ BM25_COVERAGE_FLOOR="${BM25_COVERAGE_FLOOR:-0.40}"
 log_search() {
     Q="$QUERY" HITS="${1:-0}" COV="${2:-0}" WEAK="${3:-0}" METRICS="$HOME_DIR/metrics" \
         BK="${SEARCH_BACKEND:-default}" python3 - <<'MISSEOF' 2>/dev/null || true
-import json, os
-rec = {"v": 2, "q": os.environ["Q"], "source": "knowledge-search", "backend": os.environ["BK"],
+import json, os, time
+rec = {"v": 2, "ts": int(time.time()), "q": os.environ["Q"], "source": "knowledge-search", "backend": os.environ["BK"],
        "transcript": "", "hits": int(os.environ["HITS"]),
        "coverage": float(os.environ["COV"]), "weak": os.environ["WEAK"] == "1"}
 path = os.path.join(os.environ["METRICS"], "search-queries.jsonl")

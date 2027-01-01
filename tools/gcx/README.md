@@ -89,8 +89,6 @@ Run `gcx skills list --output yaml` for the live, version-pinned descriptions.
 gcx --agent <resource> <command> -o json
 ```
 
-Prefix with `rtk` only when the command is read-only and not piped or chained.
-
 ## Common read-only examples
 
 ```bash

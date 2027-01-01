@@ -70,10 +70,10 @@ for the next session to follow. What ships today:
 
 ```console
 $ grep -hE '^[0-9]+\. ' agent-knowledge/references/learnings-*.md | wc -l
-    3455
+    3533
 ```
 
-3,455 entries across 37 topic files, written during real work rather than for a corpus. A sample,
+3,533 entries across 38 topic files, written during real work rather than for a corpus. A sample,
 quoted with citations you can open, is in [`docs/evidence.md`](docs/evidence.md).
 
 ## What is actually different about it
@@ -134,6 +134,24 @@ exit=1
 Prove a gate can fail before you trust it. Feed it a case built to trip it, then a clean control.
 A threshold that has never fired has not been shown capable of firing.
 
+### Investigations leave the main session
+
+A question that needs more than about three lookups goes to read-only agents at the start of the turn, one
+per independent cause, all launched in one message. Watching CI or a rollout goes to one background agent.
+The main session stays free, re-checks the deciding fact, and still waits for you before anything changes.
+The rule is in [`core/protocols/delegation.md`](core/protocols/delegation.md), with a short brief and a
+timebox. An opt-in hook, [`delegation-nudge.py`](core/hooks/generic/delegation-nudge.py), repeats it, but
+the written rule does most of the work and the nudge is a weak backstop.
+[Before and after](docs/evidence.md#handing-investigations-to-agents-by-default).
+
+### Past sessions, when the notes have no answer
+
+The notes hold lessons somebody kept. "Why did we drop that?" usually lives only in an old conversation.
+With the optional [`funes`](tools/funes/README.md), agents search your past Claude Code and Codex sessions
+on your own machine before they ask you to repeat yourself. Its index is not redacted, so the guide covers
+keeping it private as well as installing and removing it.
+[How it scored](docs/evidence.md#searching-past-sessions-funes-against-a-small-script).
+
 ### One protocol set, several runtimes
 
 [`adapters/`](adapters/) carries the wiring per runtime: which file each one reads, where agents,
@@ -179,9 +197,9 @@ the summary line at the top; bands you do not always want on screen start collap
 | Panel | What it shows |
 | --- | --- |
 | In flight | Your open PRs: a failing required check, changes requested, conflicts, ready to merge (approved, not a draft, checks green, mergeable), no human review after three days. Reviews this harness posts do not count. |
-| bd bench | The `bd` task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles. |
+| bd bench | The `bd` task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles. A green or red light says whether `bd` is answering. |
 | My tickets | Linear issues assigned to you. Only Urgent claims the summary line. |
-| Harness health | Hive size against the consolidation threshold, drift warnings, weak searches, docs never read. |
+| Harness | One **All healthy** line, or what needs fixing: consolidation overdue, setup drift, sessions not indexed, notes searches that miss. |
 | Cloud auth | gcloud and AWS SSO expiry, read from cached files only. |
 
 ![dupin, rendered from synthetic fixture data](docs/dupin.png)
@@ -207,7 +225,9 @@ says how old they are. A panel is one script that prints JSON, so adding one is 
 **The knowledge layer on its own.** It is usable without the rest of the repo.
 
 ```bash
-cp -r agent-knowledge "$HOME/.agent-knowledge"
+mkdir -p "$HOME/.agent-knowledge"
+cp -R agent-knowledge/. "$HOME/.agent-knowledge/"
+cp core/protocols/code-quality.md "$HOME/.agent-knowledge/references/"
 cp config.template "$HOME/.agent-knowledge/config.sh"     # then edit it
 echo '. "$HOME/.agent-knowledge/env.sh"' >> ~/.zshrc
 
@@ -235,7 +255,8 @@ Then fill in the placeholders (cluster naming, repo conventions, contacts) and t
 [`installation/command-denylist.md`](installation/command-denylist.md) into your runtime's
 permission format. Tool list and version checks:
 [`installation/prerequisites.md`](installation/prerequisites.md). Setting up a second estate:
-[`installation/new-org-setup.md`](installation/new-org-setup.md).
+[`installation/new-org-setup.md`](installation/new-org-setup.md). More than one machine:
+[`installation/several-machines.md`](installation/several-machines.md).
 
 Safe by default, and worth checking before you point an agent at anything live: no mutating
 Kubernetes verbs, no `helm install` / `upgrade` / `uninstall` / `rollback`, no pushes to the
@@ -250,14 +271,14 @@ to a protected branch. Examples and templates use synthetic placeholders only, `
 | --- | --- |
 | [`agent-knowledge/`](agent-knowledge/) | The knowledge home: both tiers, the search and capture scripts, usage telemetry. Standalone. |
 | [`agent-knowledge/dupin/`](agent-knowledge/dupin/) | The local dashboard above: what needs you now, one collector script per panel. [Details](agent-knowledge/dupin/README.md). |
-| [`core/protocols/`](core/protocols/) | 11 canonical protocols: delegation, memory, knowledge tiers, safety, PR review, code quality. |
+| [`core/protocols/`](core/protocols/) | 10 canonical protocols: delegation, memory, knowledge tiers, safety, PR review, code quality. |
 | [`core/agents/`](core/agents/) | 8 specialist roles with scoped responsibilities and explicit constraints. |
-| [`core/hooks/`](core/hooks/) | The gates above, plus compaction checkpointing and `rtk` prefixing. [Details](core/hooks/README.md). |
+| [`core/hooks/`](core/hooks/) | The gates above, plus compaction checkpointing, a cluster write guard and the delegation nudge. [Details](core/hooks/README.md). |
 | [`skills/`](skills/) | 16 executable playbooks: PR creation, Helm upgrade, alert triage, design, claim verification. |
 | [`adapters/`](adapters/) | Per-runtime wiring, one directory each, with a verification section. |
 | [`templates/`](templates/) | The instruction contract, plus dispatch, handoff and validation shapes. |
 | [`domain-packs/`](domain-packs/), [`examples/`](examples/), [`tools/`](tools/) | Three pattern packs, two worked end-to-end stories, one-pagers for the external CLIs. |
-| [`installation/`](installation/), [`sanitization/`](sanitization/) | Prerequisites, denylist, new org setup; the pre-publish secret and denylist gate. |
+| [`installation/`](installation/), [`sanitization/`](sanitization/) | Prerequisites, denylist, new org setup, several machines; the pre-publish secret and denylist gate. |
 
 An illustrated overview with more diagrams:
 [thakurvaibhav.github.io/platform-agent-harness](https://thakurvaibhav.github.io/platform-agent-harness/).
@@ -310,8 +331,9 @@ The knowledge layer is a direct adaptation of
 [Andrej Karpathy's LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f):
 hand-curated plain markdown the model queries on demand, rather than a RAG pipeline over it. The
 CLIs it composes are upstream open source projects, none of them written here:
-[`bd`](https://github.com/steveyegge/beads), [`graphify`](https://github.com/safishamsi/graphify),
-[`rtk`](https://github.com/rtk-ai/rtk) and, optionally, [`gcx`](https://github.com/grafana/gcx).
+[`bd`](https://github.com/steveyegge/beads), [`graphify`](https://github.com/safishamsi/graphify)
+and, optionally, [`funes`](https://github.com/huggingface/funes) and
+[`gcx`](https://github.com/grafana/gcx).
 
 For the same operating model applied to infrastructure in public, see
 [`Thakurvaibhav/k8s`](https://github.com/Thakurvaibhav/k8s): a GitOps platform with Argo CD

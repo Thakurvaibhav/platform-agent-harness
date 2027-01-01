@@ -181,10 +181,10 @@ Single-cluster scope. PR follows the same review loop. After merge, ArgoCD syncs
 Following [`core/protocols/bd-and-memory.md` post-deploy section](../core/protocols/bd-and-memory.md):
 
 ```bash
-rtk kubectl get pods -n <example-operator> --context <dev-cluster>
-rtk kubectl get crd --context <dev-cluster> | grep example
-rtk kubectl logs -n <example-operator> deploy/<example-operator>-controller --context <dev-cluster> --tail=200 | grep -E 'error|warn|fail'
-rtk gcx --agent metrics query -d <prom-uid> 'up{job="<example-operator>"}' -o json --since 5m
+kubectl get pods -n <example-operator> --context <dev-cluster>
+kubectl get crd --context <dev-cluster> | grep example
+kubectl logs -n <example-operator> deploy/<example-operator>-controller --context <dev-cluster> --tail=200 | grep -E 'error|warn|fail'
+gcx --agent metrics query -d <prom-uid> 'up{job="<example-operator>"}' -o json --since 5m
 ```
 
 All Ready, zero restarts, `up=1`, no operator errors.
@@ -217,7 +217,6 @@ No context loss. Work resumes.
 - `argocd-engineer` for phased enablement.
 - `pr-reviewer` for second-pass review with bot replies.
 - `bd` for task state, comments, durable memory.
-- `rtk` for read-only verbose commands.
 - `gcx` for post-deploy validation.
 - The pre-compact / post-compact hooks for surviving context resets.
 

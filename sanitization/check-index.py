@@ -25,7 +25,7 @@ def main() -> int:
                 continue
             if any(ch in token for ch in (" ", "<", ">", "$", "*")):
                 continue
-            if token.startswith(("http", "git ", "bd ", "graphify ", "rtk ", "gcx ", "yq ", "jq ", "kubectl ", "helm ", "brew ", "pipx ", "curl ", "/", "~/")):
+            if token.startswith(("http", "git ", "bd ", "graphify ", "gcx ", "yq ", "jq ", "kubectl ", "helm ", "brew ", "pipx ", "curl ", "/", "~/")):
                 continue
             # Only validate things that look like file paths.
             if "/" not in token and not token.endswith(

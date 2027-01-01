@@ -2,7 +2,7 @@
 
 `kubernetes-sigs/agent-sandbox` (Sandbox / SandboxClaim / SandboxTemplate / SandboxWarmPool, `agents.x-k8s.io/v1beta1`) — upstream behaviour that defeats a naive isolation design, plus the credential-authority model that a network boundary alone does not cover. Source claims verified at commit **`79f31750`** (main, 2026-07-30) unless stated otherwise; re-verify at your pinned commit before relying on any `file:line` below.
 
-See also: `learnings-network-policy.md`, `learnings-operators.md`, `learnings-k8s-sa.md`, `learnings-crossplane.md`, `learnings-agentgateway.md`, `learnings-gke.md` (node-pool and runtime facts that constrain sandboxed workloads), `learnings-gvisor.md` (the `runsc` runtime these pods actually execute on), `learnings-llm-runtime.md` (the provider SDKs the agents inside them call).
+See also: `learnings-network-policy.md`, `learnings-operators.md`, `learnings-k8s-sa.md`, `learnings-crossplane.md`, `learnings-agentgateway.md`, `learnings-gke.md` (node-pool and runtime facts that constrain sandboxed workloads), `learnings-gvisor.md` (the `runsc` runtime these pods actually execute on), `learnings-llm-runtime.md` (the provider SDKs the agents inside them call), `learnings-uv.md`.
 
 ## Upstream Networking Traps
 

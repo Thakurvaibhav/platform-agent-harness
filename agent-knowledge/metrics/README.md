@@ -14,6 +14,7 @@ Two signals, read-frequency primary:
 | `learning-reads.json` | `{"learnings-<file>.md": <count>, ...}` | **Primary signal.** Per-file read counts, incremented whenever a `learnings-*.md` file is Read. Agents read learnings constantly but cite `#N` rarely, so reads are the truer usage proxy. |
 | `learning-reads.jsonl` | one JSON object per line: `{"file": "learnings-<file>.md", "source": "main\|subagent", "transcript": "<id>"}` | Append-only read log (audit trail behind the counts). |
 | `learning-usage.json` | `{"learnings-<file>.md#<N>": <count>, ...}` | Secondary signal. Per-entry citation counts. |
+| `search-queries.jsonl` | one JSON object per line: `{"v": 2, "ts": <epoch seconds>, "q": "<query>", "coverage": <0..1>, "weak": <bool>, ...}` | Every `knowledge-search.sh` run. The dupin Harness panel turns it into a weekly match rate and the latest gaps. |
 | `learning-citations.jsonl` | one JSON object per line: `{"cite": "learnings-<file>.md#<N>", "source": "main\|subagent", "transcript": "<id>"}` | Append-only citation log. |
 
 A "citation" is any `[learnings-<file>.md#<N>]` reference an agent emits in its

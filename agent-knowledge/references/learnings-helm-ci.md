@@ -1,6 +1,6 @@
 # Helm, YAML & CI Learnings
 
-See also: `learnings-argocd.md`, `learnings-progressive-delivery.md`, `learnings-envoy-gateway.md`, `learnings-crossplane.md`, `learnings-terraform.md`, `learnings-workload-debug.md`, `learnings-llm-runtime.md` (the scheduled workflows that run agent jobs), `learnings-merge-queue.md`, `learnings-rate-limiting.md`, `learnings-harness-portability.md`
+See also: `learnings-argocd.md`, `learnings-progressive-delivery.md`, `learnings-envoy-gateway.md`, `learnings-crossplane.md`, `learnings-terraform.md`, `learnings-workload-debug.md`, `learnings-llm-runtime.md` (the scheduled workflows that run agent jobs), `learnings-merge-queue.md`, `learnings-rate-limiting.md`, `learnings-harness-portability.md`, `learnings-container-images.md`, `learnings-uv.md`
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 
@@ -498,3 +498,17 @@ Numbered, append-only. **Update the existing entry — never duplicate.**
 216. **Trace a configuration-only change through the release workflow and its build targets before limiting review to Terraform.** Expand the path filters, then render the real make invocations for each environment and ref pair. A mirror can select a restart from the checkout’s branch tag and a service parameter independently of the requested cloud environment or a later deploy flag. Include registry copies, forced restarts, GitOps edits and connection draining in the review.
 
 217. **Check both startup file replacement and required environment variables when charting a non-root OpenResty image.** Run the entrypoint as the image UID and exercise `sed -i` on the shipped config. Replacing a root-owned file requires write access to its parent directory. Verify the PID and temporary directories with that UID and test startup with each variable used under `set -u` omitted in turn.
+
+## Added by the January 2027 sync
+
+218. **Checkov on Helm charts passes without scanning in two ways: any helm stderr, and a Python 3.14 segfault.** (1) Checkov 3.2.0's helm runner treats ANY helm stderr output, even a coalesce warning, as "Failed processing helm chart", skips the chart and exits 0 with `tests=0`. Check the `tests=` count in the junit XML, not only the exit code. (2) checkov 3.2.0 pins rustworkx 0.13.2, which has no cp314 wheel. On Python 3.14 pip builds it from source and it SEGFAULTS in PyO3 `add_edges_from`, giving empty output that looks like findings. The trigger is GitHub's `ubuntu-latest` moving from 24.04 (Python 3.12) to 26.04 (Python 3.14), actions/runner-images#14748. Fix: `actions/setup-python` 3.12 before the install. Any workflow that uses the system pip on `ubuntu-latest` is exposed.
+
+219. **Check the token's `workflow` scope before dispatching a CI-workflow fix.** GitHub rejects an https push from a `gh` OAuth token without that scope when any commit touches `.github/workflows/*`. Read `gh auth status` first; adding it (`gh auth refresh -h github.com -s workflow`) needs a human in a browser.
+
+220. **`pull_request_target` jobs can use a default-branch-only environment, and the event fires on `dequeued`.** Environment deployment branch policies match GITHUB_REF, and for `pull_request_target` that is the DEFAULT branch, not the PR ref, so an environment limited to the default branch accepts the run (confirmed live). The event also lists the `dequeued` type (the payload has a required `reason` field), is not skipped by `[skip ci]`, and is blocked by default only in public repositories.
+
+221. **Before replacing a reviewer with an image-only rule, replay the rule over a tag bump of EVERY caller chart.** Extends #213. A rule that vetoes any values file containing a YAML alias can silently exclude one chart, and an allowlist of tag keys strands the first bump of a chart with a new key. Stranded PRs look like a slow queue, not a refusal. Treat false as "needs full CI", not as proof of a non-image edit. Plain `git merge-base` returns one base, and a merge-commit head with several can hide a revert of the base branch from `base..head`: use `--all` and fail when it returns more than one.
+
+222. **A SKIP flag that no-ops a make recipe does not skip its prerequisites.** Extends learnings-agent-workflow.md#217. A `SKIP_MIGRATIONS=true` that guards only the recipe body still runs the target's prerequisites, such as a database proxy check, so the deploy job still needs those tools installed. Prove skip versus run by executing the target with stubs first on `PATH`; `make -n` prints both branches of a shell `if`, so it proves nothing.
+
+223. **Count lazy blob fetches when a sparse checkout feeds a per-file diff classifier.** With sparse patterns and no explicit filter, actions/checkout v6 sets `blob:none` even at `fetch-depth: 0` (`src/git-source-provider.ts:182-194`). Reading both sides of 35 changed files with separate `git cat-file` calls then produced 70 lazy fetches on Git 2.50.1. A full local checkout hides this cost: trace a cold filtered clone against a `file://` remote with `uploadpack.allowFilter` enabled and `GIT_TRACE` on, measure network latency separately, and batch missing objects before a tight step timeout.

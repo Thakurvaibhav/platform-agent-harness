@@ -12,7 +12,7 @@ Claude Code reads project memory from `CLAUDE.md` (and `AGENTS.md` as a fallback
 | `core/protocols/*.md` | `.claude/protocols/*.md` (or `docs/`) | Referenced from `CLAUDE.md`; no auto-loading. |
 | `agent-knowledge/` | `~/.agent-knowledge/` (symlink or copy) | Shared knowledge home — references, scripts, metrics. Point `.claude/` at it; see [Knowledge home](#knowledge-home-agent-knowledge). |
 | `core/hooks/generic/pre-task-check.sh` | `~/.claude/hooks/pre-task-check.sh` | Portable. Session-start tool/`bd prime` check. |
-| `core/hooks/generic/rtk-wrapper.sh` | `~/.claude/hooks/rtk-wrapper.sh` | Portable shell fallback for rtk prefixing (the native `rtk hook claude` is preferred — see [Automatic rtk prefixing](#automatic-rtk-prefixing)). |
+| `core/hooks/generic/delegation-nudge.py` | `~/.claude/hooks/delegation-nudge.py` | Optional. Restates the delegation rule and nudges long inline investigations. See [Delegation nudge](#delegation-nudge-optional). |
 | `core/hooks/generic/learning-gate.py` | `~/.claude/hooks/learning-gate.py` | Portable. Learning-capture gate + citation heatmap. Binds to `UserPromptSubmit` + `SubagentStop`. |
 | `core/hooks/factory-droid/ctx-threshold-warn.py` | `~/.claude/hooks/ctx-threshold-warn.py` | Authored for Factory but stdlib-only and runtime-portable. `UserPromptSubmit` context-budget nudge. |
 | `core/hooks/factory-droid/pre-compact-bd-sync.py` | `~/.claude/hooks/pre-compact-bd-sync.py` | Authored for Factory but stdlib-only and runtime-portable. `PreCompact` session-checkpoint snapshot. |
@@ -37,7 +37,8 @@ ln -s "$HARNESS/agent-knowledge" ~/.agent-knowledge
 
 # Option B — copy/seed a standalone home you can edit independently.
 mkdir -p ~/.agent-knowledge
-cp -R "$HARNESS"/agent-knowledge/* ~/.agent-knowledge/
+cp -R "$HARNESS"/agent-knowledge/. ~/.agent-knowledge/
+cp "$HARNESS"/core/protocols/code-quality.md ~/.agent-knowledge/references/
 ```
 
 Then reference `~/.agent-knowledge/references/` from `CLAUDE.md`, your subagents, and your hooks. The home's scripts and the `learning-gate.py` hook honor these env knobs (default to `~/.agent-knowledge`):
@@ -67,7 +68,7 @@ cp "$HARNESS"/core/protocols/*.md .claude/protocols/
 
 # Portable (generic) hooks.
 cp "$HARNESS"/core/hooks/generic/pre-task-check.sh  ~/.claude/hooks/
-cp "$HARNESS"/core/hooks/generic/rtk-wrapper.sh     ~/.claude/hooks/
+cp "$HARNESS"/core/hooks/generic/delegation-nudge.py ~/.claude/hooks/
 cp "$HARNESS"/core/hooks/generic/learning-gate.py   ~/.claude/hooks/
 
 # Runtime-portable hooks authored under factory-droid/ (stdlib Python / bash).
@@ -94,17 +95,18 @@ tools: Read, Edit, Bash, Grep, Glob
 ---
 ```
 
-## Automatic rtk prefixing
+## Delegation nudge (optional)
 
-Claude Code can prefix eligible read-only commands with [`rtk`](https://github.com/rtk-ai/rtk) transparently, so agents never type `rtk` manually. Wire the native `rtk hook claude` mechanism under a `PreToolUse` matcher for `Bash` (see [`permissions`](#full-claudesettingsjson)):
+Put the rule in `CLAUDE.md` first: that is what changes behaviour, and the template already has it. The hook is a weak backstop that never blocks. To add it, append the first entry to the `UserPromptSubmit` list in the `hooks` block below, and add `PostToolUse` as a new key:
 
 ```json
-"PreToolUse": [
-  { "matcher": "Bash", "hooks": [ { "type": "command", "command": "rtk hook claude" } ] }
+"UserPromptSubmit": [
+  { "hooks": [ { "type": "command", "command": "python3 ~/.claude/hooks/delegation-nudge.py", "timeout": 5 } ] }
+],
+"PostToolUse": [
+  { "hooks": [ { "type": "command", "command": "python3 ~/.claude/hooks/delegation-nudge.py", "timeout": 5 } ] }
 ]
 ```
-
-`rtk hook claude` reads the tool call on stdin, rewrites the command to its `rtk`-wrapped form when it is on rtk's read-only allowlist, and passes everything else through unchanged. If `rtk` is not installed the matcher is a graceful no-op (the command runs raw). The Factory Droid runtime instead ships the equivalent logic as a Python `PreToolUse` hook, [`core/hooks/factory-droid/rtk-autoprefix.py`](../../core/hooks/factory-droid/rtk-autoprefix.py); the policy both implement is [`core/protocols/rtk-command-policy.md`](../../core/protocols/rtk-command-policy.md). The portable shell fallback [`core/hooks/generic/rtk-wrapper.sh`](../../core/hooks/generic/rtk-wrapper.sh) covers runtimes with neither.
 
 ## Full `.claude/settings.json`
 
@@ -122,14 +124,6 @@ A complete, production-shaped wiring. Tilde paths (`~/.claude/...`) keep it mach
       {
         "hooks": [
           { "type": "command", "command": "python3 ~/.claude/hooks/learning-gate.py", "timeout": 10 }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          { "type": "command", "command": "rtk hook claude" }
         ]
       }
     ],

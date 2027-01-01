@@ -36,6 +36,25 @@ it as `[learnings-<file>.md#<N>]`, or `[orgs/<org>/<file>.md#<N>]` for the insta
 tier (the search prints the reference ready to paste), and build on it rather than
 re-deriving. Check domain docs directories for playbooks/design docs.
 
+## Past sessions: search them with funes (delete this section if you do not install it)
+
+The notes hold lessons; funes (`tools/funes/README.md`) holds what was said, tried and decided in
+earlier Claude Code and Codex sessions on this machine.
+
+- **Use it** when the knowledge search missed and an earlier session may hold the answer: why something
+  was dropped or chosen, what another session found, where a thread stopped. Always before asking the
+  user or another session for context they already gave.
+- **How:** ask a plain question with `role: assistant` and `block_type: text`, then `get` around the hit
+  to read the turns. Drop the filters for commands, logs or the user's own words. Any shell works too:
+  `funes recall "<question>"`.
+- **A hit is a record, not the truth.** A later session may have reversed it: take the newest, and check
+  live state when the decision is still moving or the action is risky.
+- **Not a ritual.** funes' own server text asks the agent to recall guidelines before each new action. Do
+  not: the rules live in these files. Search when an earlier session could change what you do.
+- A miss is not proof of absence, and a reusable finding still goes to `bd`.
+- **Local only.** The index holds credentials in clear text. Never quote them, and never run
+  `funes push`, `funes bind` or `funes add <agent> <memory>`.
+
 ## Knowledge capture (enforced -- don't wait to be prompted)
 
 Persist insights the **moment** you hit something non-obvious, not at task end.
@@ -60,6 +79,12 @@ in code review alike.
 
 ## Delegation philosophy (neutral)
 
+**Investigations go out at the start.** A question that needs more than about 3 lookups goes to read-only
+workers, one per independent cause, system or target, launched together; watching CI or a rollout goes to
+one background worker. The main session stays available and re-checks the deciding fact itself. Merges,
+applies, deletes and production changes still wait for the human. Full rule and the short brief:
+*Investigations go out at the start* in `core/protocols/delegation.md`.
+
 Prefer specialist workers for substantial, well-scoped work; reserve direct
 execution for trivial single-file/read-only tasks or when a worker already failed.
 Always give a worker: goal, reference files/patterns, constraints, expected output,
@@ -68,11 +93,7 @@ see your overlay.
 
 ## Token optimization
 
-Prefer native file/search tools over shell where one fits. Prefix verbose read-only
-shell commands with `rtk` where the runtime does not do it for you (a hook may).
-Never prefix mutating or piped commands, nor `gh pr diff`: rtk drops whole files from
-it, silently. See `agent-knowledge/references/rtk-rules.md` (or the harness
-protocol at `core/protocols/rtk-command-policy.md`).
+Prefer native file/search tools over shell where one fits.
 
 ## Reference discovery
 

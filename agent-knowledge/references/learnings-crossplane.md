@@ -2,7 +2,7 @@
 
 Vendor-neutral patterns for installing Crossplane v2.x (core + Upbound cloud providers + ProviderConfig) as a wrapper chart wired through ArgoCD, and for authoring Compositions/XRDs that mint cloud IAM. Cloud identity examples use AWS IRSA and GCP Workload Identity; the mechanics generalize.
 
-See also: `learnings-argocd.md` (sync-waves, ignoreDifferences), `learnings-helm-ci.md` (Helm deep-merge, yamlfmt), `learnings-k8s-sa.md` (IRSA / Workload Identity), `learnings-operators.md` (CRD registration timing), `learnings-terraform.md`.
+See also: `learnings-argocd.md` (sync-waves, ignoreDifferences), `learnings-helm-ci.md` (Helm deep-merge, yamlfmt), `learnings-k8s-sa.md` (IRSA / Workload Identity), `learnings-operators.md` (CRD registration timing), `learnings-terraform.md`, `learnings-agent-sandbox.md`.
 
 ## API versions & install ordering
 

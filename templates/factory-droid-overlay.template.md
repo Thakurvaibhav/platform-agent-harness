@@ -24,6 +24,10 @@ not need to prefix requests with "dispatch the relevant subagent" for normal wor
 If a task clearly maps to a specialist or benefits from parallel research, dispatch
 immediately after gathering minimal context for a precise prompt.
 
+Investigations go out at the start: a question that needs more than about 3 lookups
+goes to read-only droids, one per independent cause, launched together. Full rule:
+`core/protocols/delegation.md`.
+
 ## Routing table
 
 | Task domain | Specialist droid |
@@ -33,6 +37,7 @@ immediately after gathering minimal context for a precise prompt.
 | ArgoCD manifest creation/enablement | `argocd-engineer` |
 | CI workflows, alerts, dashboards, observability | `platform-engineer` |
 | Project planning, task breakdown, ticket updates | `task-planner` |
+| Read-only investigation of live systems, and firing alerts | `alert-investigator` |
 | Parallel code exploration, research, Q&A | `general-engineer` |
 | Post-PR review, fix, and CI feedback handling | `pr-reviewer` |
 
@@ -71,7 +76,6 @@ orchestration.
 - Include this standard preamble in every dispatch:
   > Read shared-protocols-core.md for shared protocols. Read index.md to discover
   > available docs and learnings. Run knowledge-search.sh <keywords> for prior art.
-  > Prefix read-only shell with rtk. Never prefix mutating or piped commands.
   > Before finishing, persist non-obvious findings via bd remember.
 
 # Knowledge Consolidation
@@ -82,18 +86,6 @@ On every session start or resume:
 3. On approval, dispatch `general-engineer` with the consolidation workflow.
 
 Do NOT auto-run without user approval.
-
-# Token Optimization (rtk)
-
-`rtk` is at `/opt/homebrew/bin/rtk`. Before every Execute call, decide: native tool
-(Read/Grep/Glob/LS), prefix with `rtk`, or run raw. Default to `rtk` for read-only
-verbose commands.
-
-Quick reference -- always prefix: `rtk git status/diff/log/show/branch`,
-`rtk gh pr view/list/checks`, `rtk kubectl get/describe/logs`,
-`rtk helm template/lint`. Never prefix: mutating commands, piped/chained, bd commands,
-`gh pr diff` (rtk drops whole files from it), or anything whose output IS the evidence —
-for that last case prefix `RTK_DISABLE=1` so the autoprefix hook bails too.
 
 # Skill Activation Hints
 

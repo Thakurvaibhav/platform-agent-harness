@@ -12,7 +12,7 @@ At session start or resume, every agent — main session and sub-agent — does 
 
 1. Read [`core/protocols/code-quality.md`](../core/protocols/code-quality.md) for the canonical coding standards (Assumptions, Simplicity, Reuse-First, Surgical Changes, Comments, Verification, Standing reflexes R1 to R5): the main session and every engineering sub-agent follow it. Read [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md) for constraints, bd workflow, memory taxonomy, and the completion checklist.
 2. **Knowledge search, first:** run [`agent-knowledge/scripts/knowledge-search.sh`](../agent-knowledge/scripts/knowledge-search.sh) `<3-6 task keywords>`. It routes through both keyword tables of the index, prints the best rows plus an `also matching` list of every other file sharing a term, then ranked entries across bd memories, the portable learnings tier, every org's instance tier, reading notes, and domain docs. Load every file it names whose domain fits.
-3. Read [`agent-knowledge/references/index.md`](../agent-knowledge/references/index.md) in full **only on a miss**: the search printed `no index row matched`, or the task touches a domain none of the named files covers.
+3. Read [`agent-knowledge/references/index.md`](../agent-knowledge/references/index.md) in full **only on a miss**: the search printed `no index row matched`, or the task touches a domain none of the named files covers. If the notes miss and an earlier session may hold the answer, search past sessions with [funes](../tools/funes/README.md), if installed: *Past sessions* in [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md).
 4. Read `agent-knowledge/orgs/<ACTIVE_ORG>/clusters.md` (or your repo's equivalent) before any cluster-scoped decision. Cluster registries, account IDs, and inventories are **instance** knowledge and live in the org tier, never in the portable `references/` tier — see [`core/protocols/knowledge-tiers.md`](../core/protocols/knowledge-tiers.md). If the file is missing or empty, say so; never infer cluster identity from cluster names.
 5. If `graphify-out/graph.json` exists in the repo, load it for architecture and dependency questions.
 6. **Drift check** (orchestrator only, at session start/resume) — run [`agent-knowledge/scripts/drift-check.sh`](../agent-knowledge/scripts/drift-check.sh). Surface warnings to the user before starting work. Do not auto-fix without approval.
@@ -27,7 +27,6 @@ For the wider operating model (the seven pillars), see [`core/protocols/harness-
 - Query `graphify-out/graph.json` before broad repo exploration when it exists.
 - Use `bd` for task state, comments, dependencies, and durable memory.
 - Run the knowledge search before broad searches so existing knowledge is reused; it routes through `agent-knowledge/references/index.md`.
-- Use `rtk` for simple read-only verbose commands; do not wrap mutating, piped, chained, interactive, or exact-output-sensitive commands, `gh pr diff` (rtk drops whole files from it), or anything whose output IS the evidence.
 - Keep changes surgical and verifiable.
 - **Prior art before proposing (R5):** before proposing a change to, or an alternative for, an existing in-house component or process, run the knowledge search on its names and read why it is the way it is. This applies mid-conversation, not only at task start.
 - Never expose secrets, internal identifiers, cluster names, account IDs, customer names, or private URLs.
@@ -38,6 +37,15 @@ The canonical operating model is in [`core/protocols/harness-pillars.md`](../cor
 
 ## Delegation policy
 
+**Investigations go out at the start of the turn** (main session, standing approval, do not ask):
+
+- A question that needs more than about 3 lookups goes to brief read-only agents, one per independent cause, system or target, 2 to 4 of them, launched in one message. A single-thread question still goes to one agent.
+- Watching CI, a rollout or a queue goes to one background agent with explicit pass and fail checks.
+- The main session adjudicates, and re-checks the one deciding fact itself.
+- Merges, applies, deletes, production changes and design approvals still wait for the human.
+
+The short brief to send: *Investigations go out at the start* in [`core/protocols/delegation.md`](../core/protocols/delegation.md).
+
 | Work type | Sub-agent |
 | --- | --- |
 | Project planning and task breakdown | `task-planner` |
@@ -46,6 +54,7 @@ The canonical operating model is in [`core/protocols/harness-pillars.md`](../cor
 | ArgoCD applications and GitOps enablement | `argocd-engineer` |
 | CI, alerting, dashboards, observability | `platform-engineer` |
 | PR review and CI feedback | `pr-reviewer` |
+| Read-only investigation of live systems, and firing alerts | `alert-investigator` |
 | General-purpose engineering, research, validation | `general-engineer` |
 
 Contract or milestone validation runs via the `contract-validation` skill — no dedicated validator agent required.
@@ -97,14 +106,6 @@ graphify explain "<node>"
 ```
 
 Use the graph to choose files to inspect instead of reading entire repositories file by file.
-
-## Command policy
-
-Classify every shell command before running it:
-
-- `native-tool`: use the agent's `Read` / `Grep` / `Glob` / `LS` tools instead of shell.
-- `rtk-safe`: simple read-only verbose command — prefix with `rtk`.
-- `raw-required`: mutating, piped, chained, exact-output-sensitive, or interactive command — run raw.
 
 ## Handoff contract
 

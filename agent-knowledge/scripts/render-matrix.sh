@@ -97,7 +97,7 @@ if [ "$BASE_OK" = 1 ]; then
 fi
 
 # One render pair per environment. Redirect to a file — never pipe a large render
-# through a hook-wrapped command (rtk and friends); it truncates and the loss is silent.
+# through a command a hook rewrites; it truncates and the loss is silent.
 render_one() {
   local env_name="$1" vals="$2"
   local head_out="$WORK/$env_name.head" base_out="$WORK/$env_name.base"

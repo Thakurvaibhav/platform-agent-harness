@@ -2,7 +2,7 @@
 
 Patterns, gotchas, and best practices for PR review workflows.
 
-See also: `learnings-progressive-delivery.md`, `learnings-agent-workflow.md`, `learnings-confluence.md`, `learnings-envoy-gateway.md`, `learnings-coder.md` (reviewing devbox templates and their guard policies), `learnings-llm-runtime.md` (grading a finding about key handling or a swallowed provider error), `learnings-merge-queue.md`, `learnings-knowledge-systems.md`, `learnings-harness-portability.md`
+See also: `learnings-progressive-delivery.md`, `learnings-agent-workflow.md`, `learnings-confluence.md`, `learnings-envoy-gateway.md`, `learnings-coder.md` (reviewing devbox templates and their guard policies), `learnings-llm-runtime.md` (grading a finding about key handling or a swallowed provider error), `learnings-merge-queue.md`, `learnings-knowledge-systems.md`, `learnings-harness-portability.md`, `learnings-container-images.md`, `learnings-uv.md`, `learnings-validation-framework.md`, `learnings-web-ui.md`
 
 ## Entries
 
@@ -658,3 +658,11 @@ See also: `learnings-progressive-delivery.md`, `learnings-agent-workflow.md`, `l
 275. **Match concurrent AI review runs to the PR number in each job log before retrying.** Extends #237. For simultaneous stacked PR triggers, use `PR_NUMBER` to identify which run raised an empty-review error. `gh run rerun <id> --failed` can post on the then-current PR head, so compare the posted review SHA to the head being assessed even when the original run was older.
 
 276. **Verify that a PR body edit survives Cursor Bugbot’s delayed summary update.** Extends #20. A `gh pr edit` can succeed during the one to two minutes after a push and then disappear when Bugbot writes `CURSOR_SUMMARY` from an earlier body. Wait until the footer names the new head, edit from the live body, then fetch it again about 75 seconds later and check for the new text.
+
+## Added by the January 2027 sync
+
+277. **In a stacked series, check the producer's wire format against the consumer PR's real code, not its body and not the producer's mock.** Extends #35. (1) When a downstream PR is cited as the fix for an upstream finding, grep its branch before accepting the claim: a body can describe a decode step the branch does not contain. (2) The producer's own integration test can hide the break when its mock decodes the value itself. Reproduce with the consumer's function and a control: the raw value must fail and the decoded value must succeed.
+
+278. **Measured: a full reviewer brief caught 59 of 102 past bugs, the built-in `/code-review` 34 at high effort and 26 at medium.** Extends #272. Same 62 past PRs, same model, same blind grader (paired full-only versus high-only 27 to 2, p<0.001). On the 43 bugs an outside bot or human found first: 24, 15 and 10. Adding the built-in at high effort to the full brief gained 2 bugs. The built-in is concise (3.8 findings per PR versus 6.3) and cheap (high 0.96 USD and 2.9 min, medium 0.59 USD and 1.6 min). Caveats that favour the full brief: 59 of the bugs were originally found by that reviewer, and its arm could read the knowledge corpus while the built-in could not. xhigh, max and ultra were not tested. Keep such an eval set in a durable directory, because the operating system cleans temporary ones.
+
+279. **Reviewer fix order, and what review-only mode does with bot threads.** Narrows #152 and #226 for review-only mode. (1) Fix blocking findings in iteration 1 and non-blocking ones in iteration 2 if the cap allows; anything unfixed ends open. (2) On someone else's PR, do NOT reply to, resolve or trigger bot threads. Read them, and when your finding matches a bot's, link that comment in your review instead of restating it.

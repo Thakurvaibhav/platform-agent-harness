@@ -2,7 +2,7 @@
 
 A local, auto-refreshing situational-awareness dashboard. One page, kept open on a
 second monitor, answering **"what needs me right now?"** across pull requests,
-the `bd` task graph, Linear tickets, harness health and cloud auth.
+the `bd` task graph, Linear tickets, the harness itself and cloud auth.
 
 Binds `127.0.0.1` only. No auth, no TLS, nothing leaves the machine. Written for
 macOS: stdlib Python 3.9 at `/usr/bin/python3` and the stock bash 3.2, no pip, no
@@ -50,12 +50,15 @@ Linear did not return that issue.
 | Panel | Collector | Shows | Needs |
 |---|---|---|---|
 | In flight | `prs.sh`, tier 2 | Your open PRs, the ones that need you first: a failing required check, changes requested, conflicts, ready to merge. **Ready to merge** needs all of approved, not a draft, checks green and mergeable; otherwise the row says which is missing. No human review after 3 days turns into "chase it". Reviews this harness posts, bots, and your own replies do not count as review. | `gh` authenticated, `DUPIN_GH_REPOS`, `DUPIN_GH_USER` |
-| bd bench | `bench.sh`, tier 2 | In-progress tasks with their epic and live subtasks, plus any task with no ticket. The rest sits behind **Ready**, **Blocked**, **Deferred** and **Closed** (30 days) toggles. Deferred means bd says so (status, or a `defer_until` still ahead) or the ticket is in the tracker's backlog. Linear is enrichment: when it fails, a **Tracker unavailable** row says backlog tickets may show as Ready, and the panel still renders. Never claims the summary line. | `bd`, `BEADS_DB` in `env.sh`; Linear key optional, but without it a backlog ticket is not seen as Deferred |
+| bd bench | `bench.sh`, tier 2 | In-progress tasks with their epic and live subtasks, plus any task with no ticket. The rest sits behind **Ready**, **Blocked**, **Deferred** and **Closed** (30 days) toggles. Deferred means bd says so (status, or a `defer_until` still ahead) or the ticket is in the tracker's backlog. Linear is enrichment: when it fails, a **Tracker unavailable** row says backlog tickets may show as Ready, and the panel still renders. A light beside the title is green while `bd` answers and red when it does not, whether the store is embedded or on a shared server. Never claims the summary line. | `bd`, `BEADS_DB` in `env.sh`; Linear key optional, but without it a backlog ticket is not seen as Deferred |
 | My tickets | `linear.sh`, tier 2 | Assigned issues, In Progress and Todo visible, **Backlog** and **Done** (30 days) behind toggles. Only Linear's Urgent claims the summary line. | `DUPIN_LINEAR_API_KEY` |
-| Harness health | `harness.sh`, tier 1 | Hive size against the consolidation threshold, days since consolidation, drift-check warnings, citation telemetry, weak searches, docs never read, `rtk` savings. | the knowledge layer; `bd` optional |
+| Harness | `harness.sh` and `_funes.py`, tier 2 | Problems first, or one **All healthy** line: an overdue consolidation, the first drift-check warning, sessions that stopped being indexed, a notes search that keeps missing (with the latest gaps). Then when the next consolidation is due, how often the notes search finds a match, and how often past sessions were searched and led to something used. The rest sits behind **Details**. | the knowledge layer; `bd` and [`funes`](../../tools/funes/README.md) optional, each a quiet Details row when missing |
 | Cloud auth | `auth.sh`, tier 1 | gcloud and AWS SSO session expiry, from cached files only: no network, no refresh. | `gcloud` / `aws` logins |
 
 `DUPIN_URGENT_MUTE` keeps a row off the summary line without hiding it.
+
+The Harness panel reads your local Claude Code and Codex transcripts to count searches. It stores counts,
+times, session ids and file paths in `.cache/`, never the text of a question or an answer, and sends nothing.
 
 ## Add a panel
 

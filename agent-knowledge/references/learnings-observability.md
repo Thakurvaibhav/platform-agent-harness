@@ -2,7 +2,7 @@
 
 Numbered, append-only. **Update the existing entry — never duplicate.**
 
-See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learnings-istio.md`, `learnings-gke.md` (GKE node capacity and reservation arithmetic behind the kubelet/cAdvisor numbers), `learnings-gvisor.md` (which kubelet/cAdvisor numbers a sandboxed pod does and does not produce), `learnings-llm-runtime.md` (alerting on provider error rates), `learnings-python-pipelines.md` (the logging/ContextVar behaviour of the same services), `learnings-rate-limiting.md`
+See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learnings-istio.md`, `learnings-gke.md` (GKE node capacity and reservation arithmetic behind the kubelet/cAdvisor numbers), `learnings-gvisor.md` (which kubelet/cAdvisor numbers a sandboxed pod does and does not produce), `learnings-llm-runtime.md` (alerting on provider error rates), `learnings-python-pipelines.md` (the logging/ContextVar behaviour of the same services), `learnings-rate-limiting.md`, `learnings-juicefs.md`, `learnings-validation-framework.md`, `learnings-web-ui.md`
 
 ## PromQL & rate intervals
 
@@ -12,7 +12,7 @@ See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learning
    ```
    or:
    ```bash
-   rtk gcx --agent metrics query -d <prom-uid> '<metric_name>' --since 5m -o json
+   gcx --agent metrics query -d <prom-uid> '<metric_name>' --since 5m -o json
    ```
 
    Availability is an exporter/allowlist property: verify `count by (cluster) (<metric>)` across the applicable targets and a real window. Name-index membership is insufficient (#21); if pod readiness is not exported, read `.status.conditions[type=Ready]` from the Kubernetes API.
@@ -867,3 +867,9 @@ See also: `learnings-envoy-gateway.md`, `learnings-workload-debug.md`, `learning
 351. **Stage large Grafana MCP previews in bounded panel batches and verify each patch by panel ID.** Extends #65 and #173. For a 60KB dashboard use `update_dashboard` to create a separate skeleton with an empty panels list, then append panels in about 16KB patch batches. Before indexed `$.panels[N]` edits, derive indexes from the MCP view sorted by `gridPos` (y then x), or submit the complete JSON when feasible. Compare panel count and total expression length via `grafana_api_request` and `jq`, then check ID-keyed signatures across versions. If an index error overwrites row panels, restore the known-good version with `POST /api/dashboards/uid/<uid>/restore` and `{"version":<version>}`.
 
 352. **Supply both `from` and `to` to Grafana `/api/ds/query` before interpreting empty frames.** Extends #183 and #184. Omitting the range can return empty results without an error. An instant Prometheus `format=table` query yields a frame per series. Inspect `schema.fields[1].labels` on the Value field because label columns appear only after the frontend merge. For a quick live versus local round-trip signature run `jq '[.panels[]|[.id,.type,.title,.description,[.targets[]?.expr]]]|tostring|[length,(explode|add)]'` on both dashboards. Compare the projected JSON itself when exact equality matters, since a matching sum can collide.
+
+## Added by the January 2027 sync
+
+353. **An alert threshold equal to a histogram bucket bound can fire at the bound.** Extends #73. `histogram_quantile(0.99) > 0.1` in VictoriaMetrics v1.148.0 can return 0.100000000000002 when exactly 99 of 100 observations sit at the 0.1 bucket edge. Put the threshold between bounds. Separately, link a config-reload alert to the panel that shows reload SUCCESS, because time since last reload looks the same for a healthy and a failed reload.
+
+354. **Unit-test vmalert rules offline with `vmalert-tool`: JSON rule files, ALERTS counts, and `_xN` for absent series.** `vmalert-tool` v1.148.0 `unittest` runs VMRule groups locally (the vmutils tarball has a darwin-arm64 build). Put the groups in a JSON or YAML rule file and use `_xN` for absent series. Instead of listing annotations in `exp_alerts`, strip them or assert `count(ALERTS{alertname="X",alertstate="firing"}) or vector(0)` in `metricsql_expr_test`. Under colima, mount test files from `$HOME`, since `/private/tmp` and `/var/folders` mounts appear as empty directories. A `helm template` of the victoria-metrics operator chart differs between runs because its webhook certificate regenerates: drop the Secret and the ValidatingWebhookConfiguration before diffing. History from before a component went live is a real absent-series test.

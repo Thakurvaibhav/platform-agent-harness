@@ -13,8 +13,6 @@ Use this skill when the user wants to upgrade a Helm subchart version, bump `app
 
 **Do not use** for first-time chart installs (no existing version to upgrade from) or for direct `helm install / upgrade` against a cluster.
 
-Prefix verbose read-only commands with `rtk` per [`core/protocols/rtk-command-policy.md`](../../core/protocols/rtk-command-policy.md).
-
 **Fast-path for patch bumps:** If the upgrade is a patch bump (e.g. `1.5.19` → `1.5.20`) whose only change is an `appVersion` bump with no chart template changes, you can skip Steps 5b–6 and go straight to the cross-component check (Step 3). Confirm this from the upstream release notes first — if the only line is "bump app to vX.Y.Z", the fast-path applies.
 
 ## Precondition: how this repo delivers charts

@@ -241,10 +241,9 @@ The exclusion filter matters: session logs and history legitimately contain old 
 
 Configured hooks that silently do not run are a harness's most expensive failure mode — everything looks normal and nothing is captured.
 
-List every hook command your runtime has configured, then check each one resolves on disk and its interpreter is on `PATH`. At minimum the harness expects: the learning-capture gate (on sub-agent-stop **and** user-prompt-submit), the pre-compaction sync, and the rtk pre-tool-use wrapper. See [`hook-installation.md`](hook-installation.md).
+List every hook command your runtime has configured, then check each one resolves on disk and its interpreter is on `PATH`. At minimum the harness expects: the learning-capture gate (on sub-agent-stop **and** user-prompt-submit) and the pre-compaction sync. See [`hook-installation.md`](hook-installation.md).
 
 **Expected:** no missing paths, and every interpreter resolves.
-**If `rtk` is missing:** the pre-tool-use hook fails on **every** shell call. Install it first — this is the one that makes a session unusable rather than merely degraded.
 
 Finally:
 

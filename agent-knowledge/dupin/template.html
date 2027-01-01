@@ -195,6 +195,10 @@ a.chip:hover .l { color: var(--brass); }
 .panel:has(.row.s-crit:not(.is-collapsed)) > .head { box-shadow: inset 0 1px 0 var(--lift), inset var(--band) 0 0 var(--crit); }
 .panel .meta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
 
+.light { display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; vertical-align: middle; }
+.light.l-ok { background: var(--ok-lit); }
+.light.l-crit { background: var(--crit); }
+
 .gtoggles { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .gtoggle {
   appearance: none; -webkit-appearance: none;
@@ -726,7 +730,15 @@ function panelNode(panel) {
   var node = el("section", "panel" + (panel.stale ? " is-stale" : ""));
   node.dataset.panel = name;
   var head = el("div", "head");
-  head.appendChild(el("h2", null, title));
+  var heading = el("h2", null, title);
+  if (panel.light === "ok" || panel.light === "crit") {
+    var light = el("span", "light l-" + panel.light);
+    light.title = panel.light === "ok" ? "answering" : "not answering";
+    light.setAttribute("role", "img");
+    light.setAttribute("aria-label", light.title);
+    heading.appendChild(light);
+  }
+  head.appendChild(heading);
   if (panel.ok) head.appendChild(stamp(el("span", "meta"), panel.ts, "updated ", "never run"));
   head.appendChild(toolBar(node, name, title));
   attachDrag(node, head, title);
