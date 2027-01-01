@@ -103,6 +103,19 @@ class TrackerAndStatus(unittest.TestCase):
         self.assertEqual(parse(tasks, mode="query", team="PLAT"),
                          ["PLAT-1", "PLAT-2", "PLAT-3", "PLAT-4"])
 
+    def test_light_follows_whether_bd_answers(self):
+        for script, light in (("echo '[]'", "ok"), ("echo unreachable >&2; exit 1", "crit")):
+            home = tempfile.mkdtemp()
+            fake = os.path.join(home, "bd")
+            with open(fake, "w") as fh:
+                fh.write("#!/bin/sh\n%s\n" % script)
+            os.chmod(fake, 0o755)
+            env = {"PATH": home + ":/usr/bin:/bin", "HOME": home, "HARNESS_HOME": home,
+                   "BEADS_DB": os.path.join(home, ".beads")}
+            p = subprocess.run(["bash", BENCH, "run"], env=env,
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(json.loads(p.stdout).get("light"), light)
+
     def test_a_ticket_prefix_needs_a_boundary(self):
         res = parse([{"id": "hv-7", "title": "PLAT-10 body", "status": "open",
                       "external_ref": "PLAT-1"}])

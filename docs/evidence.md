@@ -3,8 +3,9 @@
 The README quotes a few headline numbers. This page is the other half: a sample of the
 corpus those numbers come from, so you can judge the source rather than take the claims.
 
-Every item below is a real entry in [`agent-knowledge/references/`](../agent-knowledge/references/),
-quoted as it appears there, with its citation key. Nothing here was written for this page.
+Every item in the first part is a real entry in [`agent-knowledge/references/`](../agent-knowledge/references/),
+quoted as it appears there, with its citation key. The second part,
+[measured on this harness](#measured-on-this-harness), is what its own changes did.
 
 The corpus grows, so count it rather than trusting a number on a page:
 
@@ -65,15 +66,6 @@ This is why every gate and worktree recipe in the harness resolves the base ref 
 
 Including the ones on this project's own README. They are reported as measured, not as proven.
 
-### `rtk` silently truncates `gh pr diff`, so the harness forbids that one pairing
-[`core/protocols/rtk-command-policy.md`](../core/protocols/rtk-command-policy.md)
-
-> measured on a 9-file PR it emitted 7 files and 25 hunks against the raw 18 diff markers and 32
-> hunks, dropping two files outright and 26 additions inside another.
-
-A reviewer working from the truncated diff silently skips whole files — which is why the token-
-optimization policy is an allowlist with a named exception, not "wrap everything read-only."
-
 ### Two gates in this repo were checking nothing
 
 A health-check function was defined and never called, so every "all clear" it printed was silent
@@ -85,6 +77,72 @@ this repository, were found by audit, and are fixed in
 CI in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) now runs this repository's own gates
 against itself on every pull request, which is the only reason to believe the next one is checking
 anything.
+
+---
+
+## Measured on this harness
+
+One user, one estate, small samples. Read these as what happened here, not as what will happen to you.
+
+### Handing investigations to agents by default
+
+The rule in [`core/protocols/delegation.md`](../core/protocols/delegation.md): a question that needs more
+than about 3 lookups goes to read-only agents at the start. Main sessions only, per message from the user:
+
+| | Two weeks before | One week after |
+|---|---|---|
+| Lookups done in the main session | 2.9 | 2.2 |
+| Agents launched | 0.20 | 0.26 |
+| Messages that launched two or more agents | 3.5% | 7.1% |
+| Turns with 6 or more lookups and nothing handed off | 13% | 8.2% |
+
+- **The rule did most of the work, not the hook.** The nudge fired in 16 turns, and 2 led to a handoff.
+- **Nearly all that stayed inline belonged there.** Of 22 long turns with no handoff, 2 were investigations
+  that should have gone out. The rest were building work or quick follow-ups.
+- **It costs more.** In a few trials an investigation cost $2.70 to $7 with agents, against $0.40 to $1.40
+  inline. You are buying a main session that stays free and keeps its context. The timebox in the brief is a
+  request: agents in those trials did not keep to four minutes.
+- **Wording decides whether a nudge works.** "If nearly done, finish" was ignored for 20 more calls. "Answer
+  now or hand off" made answers shallower and missed a real fault. "This is a handoff point, not a reason to
+  wrap up early" got a handoff in 3 of 3 trials.
+
+Limits: 1,193 messages before and 267 after, the second set from a quiet holiday week, with no control
+group. The trials were a few questions, so read their costs as a range, not an average.
+
+### Searching past sessions: funes against a small script
+
+50 questions, frozen before the test, over seven weeks of sessions. Fresh agents answered each question with
+one tool or the other, at most 6 calls per question. Two blind graders from different model vendors scored
+every answer and agreed on 90 of 100.
+
+| Fully right, out of 50 | Grader 1 | Grader 2 |
+|---|---|---|
+| [`funes`](../tools/funes/README.md) | 46 | 42 |
+| A small search script over the same transcripts | 43 | 39 |
+
+The margin is small and does not prove that funes is better. It was kept because a near tie favours the tool
+with no script to maintain. Both correctly said "not found" on all 5 questions that had no answer. The
+larger result is that an agent searching old sessions, with either tool, answered most questions.
+
+Limits: one person's sessions and questions, and one agent model.
+
+### Why `rtk` was removed
+
+[`rtk`](https://github.com/rtk-ai/rtk) compresses command output before an agent reads it. This harness used
+to recommend it and wire it in as a hook. Fourteen days of its own history:
+
+| | |
+|---|---|
+| Commands it handled | 15k |
+| Tokens it reported saving | 9.9M |
+| Saved once the agent runtime's own output cap is counted | about 1.4M |
+| Runs that saved nothing | 61% |
+| Commands refused because a hook changed the input after the permission check | hundreds |
+
+Limits: one user's command mix, and the 1.4M is an estimate.
+
+It also dropped whole files from `gh pr diff`: on one 9-file PR, two were missing. The write guard still
+recognises commands that start with `rtk`, in case you use it.
 
 ---
 

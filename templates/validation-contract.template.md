@@ -41,8 +41,8 @@ A validation contract is a runnable artifact. It lists numbered assertions, each
 ### 3. ServiceMonitor scrapes <service>
 - **Claim**: Prometheus discovers <service>'s `/metrics` endpoint and scrapes it.
 - **How to test**:
-  rtk kubectl get servicemonitor -n <ns> --context <cluster> -o yaml | yq '.items[] | select(.metadata.name == "<service>")'
-  rtk gcx --agent metrics query -d <prom-uid> 'up{job="<service>"}' -o json --since 5m
+  kubectl get servicemonitor -n <ns> --context <cluster> -o yaml | yq '.items[] | select(.metadata.name == "<service>")'
+  gcx --agent metrics query -d <prom-uid> 'up{job="<service>"}' -o json --since 5m
 - **Pass criterion**: ServiceMonitor exists with `selector` matching `<service>`'s labels; `up{job="<service>"} == 1` for at least one target.
 - **Required evidence**: ServiceMonitor YAML; PromQL response showing `up=1`.
 ```

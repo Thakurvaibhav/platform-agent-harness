@@ -15,14 +15,14 @@ Read-only defaults, blast-radius rules, and a small set of patterns that keep ag
 Before any cluster operation:
 
 ```bash
-rtk kubectl config current-context     # confirm you are on the intended cluster
-rtk kubectl cluster-info                # quick sanity
+kubectl config current-context     # confirm you are on the intended cluster
+kubectl cluster-info                # quick sanity
 ```
 
 For multi-context inspection, prefer explicit `--context`:
 
 ```bash
-rtk kubectl --context <cluster> get pods -n <ns>
+kubectl --context <cluster> get pods -n <ns>
 ```
 
 ## Multi-cluster awareness
@@ -43,9 +43,9 @@ For production clusters, even read-only queries should be scoped (specific names
 ### Verify pod health post-deploy
 
 ```bash
-rtk kubectl get pods -n <ns> --context <cluster>
-rtk kubectl describe pod <pod> -n <ns> --context <cluster>
-rtk kubectl logs <pod> -n <ns> --context <cluster> --tail=200 | grep -E 'error|warn|fail|panic'
+kubectl get pods -n <ns> --context <cluster>
+kubectl describe pod <pod> -n <ns> --context <cluster>
+kubectl logs <pod> -n <ns> --context <cluster> --tail=200 | grep -E 'error|warn|fail|panic'
 ```
 
 All Ready, zero restarts, operator logs clean.
@@ -53,8 +53,8 @@ All Ready, zero restarts, operator logs clean.
 ### Verify CRDs after operator deploy
 
 ```bash
-rtk kubectl get crd --context <cluster> | grep <tool>
-rtk kubectl get <cr-kind> -A --context <cluster>
+kubectl get crd --context <cluster> | grep <tool>
+kubectl get <cr-kind> -A --context <cluster>
 ```
 
 ArgoCD "Synced/Healthy" does NOT mean Custom Resources reconcile correctly. Always check CR `status.conditions` directly.
@@ -62,8 +62,8 @@ ArgoCD "Synced/Healthy" does NOT mean Custom Resources reconcile correctly. Alwa
 ### Service connectivity check
 
 ```bash
-rtk kubectl get svc -n <ns> --context <cluster>
-rtk kubectl get endpoints -n <ns> --context <cluster>
+kubectl get svc -n <ns> --context <cluster>
+kubectl get endpoints -n <ns> --context <cluster>
 ```
 
 If a pod is `Ready=false`, it will not appear in `endpoints`. The Service silently routes around it.

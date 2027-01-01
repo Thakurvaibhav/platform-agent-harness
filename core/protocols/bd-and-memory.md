@@ -31,8 +31,28 @@ Before compaction or any handoff-prone pause:
 2. If working a bd task, add `bd comments add <id> "Checkpoint: <current state and next action>"`.
 3. If a reusable operational lesson emerged, add or update the relevant `learnings-*.md` entry **in the same session** — don't wait for final task completion.
 4. If `bd remember` fails with "no beads database found", change to the repo root (the directory that owns `.beads/`) and retry before continuing.
+5. If `bd` says its server is unreachable, do not start a server or run `bd init`: either one splits the hive. Append the exact `bd remember` command to a pending file, keep working, and run it once `bd` answers again. Setup: [`installation/several-machines.md`](../../installation/several-machines.md).
 
 The hook is the safety net; the deliberate checkpoint is what captures the *reasoning* the hook can't infer from the transcript.
+
+## Past sessions (optional, needs funes)
+
+The notes hold lessons; [funes](../../tools/funes/README.md) holds what was said, tried and decided in earlier
+sessions on this machine. Skip this section if it is not installed.
+
+- **Use it** when the knowledge search missed and an earlier session may hold the answer: why something
+  was dropped or chosen, what another session found, where a thread stopped. Always before asking the
+  user or another session for context they already gave.
+- **How:** ask a plain question with `role: assistant` and `block_type: text`, then `get` around the hit
+  to read the turns. Drop the filters for commands, logs or the user's own words. Any shell works too:
+  `funes recall "<question>"`.
+- **A hit is a record, not the truth.** A later session may have reversed it: take the newest, and check
+  live state when the decision is still moving or the action is risky.
+- **Not a ritual.** funes' own server text asks the agent to recall guidelines before each new action. Do
+  not: the rules live in these files. Search when an earlier session could change what you do.
+- A miss is not proof of absence, and a reusable finding still goes to `bd`.
+- **Local only.** The index holds credentials in clear text. Never quote them, and never run
+  `funes push`, `funes bind` or `funes add <agent> <memory>`.
 
 ## Memory key taxonomy
 

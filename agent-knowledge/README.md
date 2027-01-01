@@ -34,7 +34,9 @@ defaults only, and `config.sh` is gitignored so a public checkout never carries
 one org's paths.
 
 ```sh
-cp -r agent-knowledge "$HOME/.agent-knowledge"
+mkdir -p "$HOME/.agent-knowledge"
+cp -R agent-knowledge/. "$HOME/.agent-knowledge/"
+cp core/protocols/code-quality.md "$HOME/.agent-knowledge/references/"
 cp config.template "$HOME/.agent-knowledge/config.sh"   # then edit it
 echo '. "$HOME/.agent-knowledge/env.sh"' >> ~/.zshrc
 ```
@@ -163,7 +165,7 @@ borrowed: at 0.50 it began suppressing queries whose top hit *was* the answer.
 curated, not yet proven in your stack. [`metrics/`](metrics/) is usage telemetry,
 driving consolidation ranking and gap detection and **never pruning**. [`dupin/`](dupin/)
 is an optional local dashboard over the same home: PRs, tickets, the bd bench and
-harness health on one page. **Edit
+the harness itself on one page. **Edit
 canonical files here; never copy them into a runtime-specific directory**, since
 a runtime points *at* this home rather than owning a copy. Wiring:
 [`adapters/`](../adapters/), [`installation/`](../installation/).

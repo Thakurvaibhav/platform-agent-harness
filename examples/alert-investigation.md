@@ -17,7 +17,7 @@ The `investigate-alert` skill (from the `gcx` bundle) is the right entry point. 
 ## 1. Locate the alert
 
 ```bash
-rtk gcx --agent alert rules list -o json | \
+gcx --agent alert rules list -o json | \
   jq '.[] | .rules[]? | select(.name == "<service>HighErrorRate")'
 ```
 
@@ -41,7 +41,7 @@ sum by (cluster) (rate(http_requests_total{job="<service>",status=~"5.."}[5m]))
 Run it to see the current value and trend:
 
 ```bash
-rtk gcx --agent metrics query -d <datasource-uid> \
+gcx --agent metrics query -d <datasource-uid> \
   'sum by (cluster) (rate(http_requests_total{job="<service>",status=~"5.."}[5m]))
      / sum by (cluster) (rate(http_requests_total{job="<service>"}[5m]))' \
   --from now-2h --to now --step 1m -o graph
@@ -54,11 +54,11 @@ Error ratio is ~5%, started ~25 min ago, sustained.
 Find the bad actor — by endpoint, status code, instance:
 
 ```bash
-rtk gcx --agent metrics query -d <datasource-uid> \
+gcx --agent metrics query -d <datasource-uid> \
   'sum by (status) (rate(http_requests_total{job="<service>",status=~"5.."}[5m]))' \
   --from now-1h --to now --step 1m -o json
 
-rtk gcx --agent metrics query -d <datasource-uid> \
+gcx --agent metrics query -d <datasource-uid> \
   'sum by (handler) (rate(http_requests_total{job="<service>",status=~"5.."}[5m]))' \
   --from now-1h --to now --step 1m -o json
 ```
@@ -70,7 +70,7 @@ The error is concentrated on `status=504` and `handler=/api/v1/widgets`. Suggest
 Switch to the `debug-with-grafana` skill's log step:
 
 ```bash
-rtk gcx --agent logs query -d <loki-uid> \
+gcx --agent logs query -d <loki-uid> \
   '{job="<service>"} |~ "timeout|deadline exceeded|context canceled"' \
   --from now-1h --to now -o json
 ```
@@ -80,11 +80,11 @@ Found ~200 lines/min of `context deadline exceeded` from the `<widgets-db>` clie
 ## 6. Check the upstream
 
 ```bash
-rtk gcx --agent metrics query -d <datasource-uid> \
+gcx --agent metrics query -d <datasource-uid> \
   'histogram_quantile(0.95, rate(db_query_duration_seconds_bucket{client="<service>",db="<widgets-db>"}[5m]))' \
   --from now-2h --to now --step 1m -o json
 
-rtk gcx --agent metrics query -d <datasource-uid> \
+gcx --agent metrics query -d <datasource-uid> \
   'pg_stat_activity_count{datname="<widgets-db>"}' \
   --from now-2h --to now --step 1m -o json
 ```
@@ -94,7 +94,7 @@ P95 query latency for `<widgets-db>` jumped from 50ms to 4s ~30 min ago. Active 
 ## 7. Recent changes
 
 ```bash
-rtk gh pr list --base main --state merged --limit 20 \
+gh pr list --base main --state merged --limit 20 \
   --json mergedAt,title,labels,number \
   --search "label:database OR label:<service>"
 ```
@@ -175,7 +175,6 @@ If this session needs to continue past the context threshold:
 
 - `investigate-alert` and `debug-with-grafana` bundled skills (no harness vendoring).
 - Cross-signal RCA: metrics → logs → upstream → recent changes.
-- `rtk` for verbose `gcx` queries.
 - `bd remember` capturing two distinct learnings (`lesson/...` and `trouble/...`).
 - The compaction lifecycle preserving the RCA across context resets.
 

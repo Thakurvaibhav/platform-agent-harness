@@ -101,7 +101,7 @@ codex execpolicy check --rules ~/.codex/rules/default.rules kubectl get pods    
 
 **Limitations (be honest about them):**
 - The keyword is `decision="forbidden"` — not `deny`/`reject` (those fail to parse).
-- `prefix_rule` matches the **literal argv prefix**, so wrapper forms (`sudo …`, `env X=Y …`, `bash -c "…"`, a read-only wrapper like `rtk …`) are **not** caught. Mirror any wrapper your harness uses idiomatically with its own `<wrapper> kubectl apply` rules; the rest rely on convention.
+- `prefix_rule` matches the **literal argv prefix**, so wrapper forms (`sudo …`, `env X=Y …`, `bash -c "…"`, any output-compressing wrapper) are **not** caught. Mirror any wrapper your harness uses idiomatically with its own `<wrapper> kubectl apply` rules; the rest rely on convention.
 - A trailing-arg target (e.g. deny push to `main` specifically) is **not** expressible as a prefix — rely on the remote's branch protection for that.
 
 ## Hooks
@@ -137,7 +137,7 @@ Wire hooks via `~/.codex/hooks.json`:
 
 The SessionStart hook warms the bd hive and surfaces the memory count. The Stop hook is the learning-capture gate, giving Codex workers the same bar Claude's `SubagentStop` enforces: substantive work with nothing persisted blocks the stop once (`LEARN_GATE_DISABLE=1` to disable). See [`core/hooks/README.md`](../../core/hooks/README.md). Codex hooks **must** emit valid JSON to stdout (the `hookSpecificOutput` contract); plain text triggers "invalid session start JSON output" errors.
 
-**Hook trust:** Editing `hooks.json` triggers one-time interactive re-trust. Headless `codex exec` skips untrusted hooks unless `--dangerously-bypass-hook-trust` is passed. For unattended enforcement, prefer git hooks (post-commit) over Codex trust-gated hooks.
+**Hook trust:** Editing `hooks.json` triggers one-time interactive re-trust. Headless `codex exec` skips untrusted hooks unless `--dangerously-bypass-hook-trust` is passed. For unattended enforcement, prefer git hooks (post-commit) over Codex trust-gated hooks. The same applies to the hook that [funes](../../tools/funes/README.md) adds: approve it with `/hooks`, or Codex sessions are never indexed.
 
 ## Dispatch (fan-out and cross-runtime subagents)
 
@@ -190,7 +190,7 @@ codex mcp add <name> --env K=V -- <cmd>    # stdio
 
 ## Overlay template
 
-For the global `~/.codex/AGENTS.md`, use [`templates/codex-overlay.template.md`](../../templates/codex-overlay.template.md) instead of the full `AGENTS.template.md`. The overlay references the shared agent core and adds only Codex-specific mechanics (sandbox, manual rtk, `codex exec` fan-out).
+For the global `~/.codex/AGENTS.md`, use [`templates/codex-overlay.template.md`](../../templates/codex-overlay.template.md) instead of the full `AGENTS.template.md`. The overlay references the shared agent core and adds only Codex-specific mechanics (sandbox, `codex exec` fan-out).
 
 ## Verify
 

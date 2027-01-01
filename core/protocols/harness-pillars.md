@@ -87,7 +87,6 @@ The harness treats context as a scarce resource:
 
 - Native tools for file reads / searches (no shell).
 - Graphify to choose files instead of grep-by-glob.
-- `rtk` for verbose read-only shell output (60–90% compression).
 - Structured, concise handoffs.
 
 Good token economics makes agents faster, cheaper, and less error-prone.
@@ -95,7 +94,7 @@ Good token economics makes agents faster, cheaper, and less error-prone.
 ## Adoption checklist
 
 1. Add `AGENTS.md` (copied from [`templates/AGENTS.template.md`](../../templates/AGENTS.template.md)) to the target repo.
-2. Install `bd`, Graphify, and `rtk` (see [`installation/prerequisites.md`](../../installation/prerequisites.md)).
+2. Install `bd` and Graphify (see [`installation/prerequisites.md`](../../installation/prerequisites.md)).
 3. Build or refresh `graphify-out/graph.json`.
 4. Add the relevant sub-agent prompts and skills.
 5. Create a reference index and at least one `learnings-*.md` file.

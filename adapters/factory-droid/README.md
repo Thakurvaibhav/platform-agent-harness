@@ -42,7 +42,7 @@ The home's scripts and `learning-gate.py` honor `HARNESS_REFS` (default `~/.agen
 
 If your Factory build names these events differently, map them to the closest stop / prompt-submit equivalents. The gate parses Claude-Code-style JSONL transcripts; under a runtime whose transcript shape differs, the `parse_transcript` function may need a small per-runtime tweak (the hook's file header documents this). It writes the citation heatmap to `${HARNESS_METRICS:-~/.agent-knowledge/metrics}`. Env switches: `LEARN_GATE_DISABLE`, `LEARN_METRICS_DISABLE`, `LEARN_TOOLUSE_MIN`, `LEARN_MAIN_GAP`.
 
-The existing `rtk-autoprefix.py` (`PreToolUse`), `pre-compact-bd-sync.py` (`PreCompact`), `ctx-threshold-warn.py` (`UserPromptSubmit`), and `post-compact-prime-reminder.sh` (`SessionStart`) wiring is unchanged.
+The existing `pre-compact-bd-sync.py` (`PreCompact`), `ctx-threshold-warn.py` (`UserPromptSubmit`), and `post-compact-prime-reminder.sh` (`SessionStart`) wiring is unchanged.
 
 ## Bootstrap (project-local)
 

@@ -31,6 +31,12 @@ Keeping every panel to this one shape is what lets the renderer stay
 panel-agnostic. A collector that wants a shape of its own is a collector that
 has not finished thinking.
 
+## Light (optional)
+
+`run` may return `"light": "ok"` or `"light": "crit"`, with `ok` true or false. The
+page draws a green or red dot beside the panel title: is the thing behind this panel
+answering? `bench` uses it for `bd`, embedded or served. Omit it and there is no dot.
+
 ## Groups (optional)
 
 A panel whose rows fall into bands the reader does not always want on screen can
@@ -77,8 +83,8 @@ sourced **after** the meta/run dispatch, so a collector whose library has gone
 missing still answers `meta`: the panel renders and `run` goes red with the
 reason, instead of the panel vanishing or quietly showing nothing.
 
-Everything else stays per-collector. A collector is still one file you can run by
-hand, and adding a panel is still adding one file.
+Everything else stays per-collector, and adding a panel is still adding one file.
+`_funes.py` belongs to `harness.sh` alone: its session parsing, split out for size.
 
 ## Rules
 

@@ -2,7 +2,7 @@
 
 Fleet NetworkPolicy strategy, self-managed Cilium (GKE + EKS), Istio-ambient coexistence, FQDN egress.
 
-See also: `learnings-operators.md`, `learnings-agentgateway.md`, `learnings-istio.md`, `learnings-gke.md` (VPC-level firewall and subnet design, versus in-cluster policy here), `learnings-eks.md` (VPC-CNI and branch-ENI behaviour under these policies), `learnings-gvisor.md` (socket-LB and egress-policy behaviour that differs under a sandboxed runtime)
+See also: `learnings-operators.md`, `learnings-agentgateway.md`, `learnings-istio.md`, `learnings-gke.md` (VPC-level firewall and subnet design, versus in-cluster policy here), `learnings-eks.md` (VPC-CNI and branch-ENI behaviour under these policies), `learnings-gvisor.md` (socket-LB and egress-policy behaviour that differs under a sandboxed runtime), `learnings-agent-sandbox.md`
 
 ## Fleet substrate and provider facts
 

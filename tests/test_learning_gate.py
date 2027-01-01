@@ -225,6 +225,14 @@ class RecognisedTranscriptsAreUnchanged(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(out, "", "a worker that captured must stop cleanly")
 
+    def test_reading_without_citing_does_not_block(self):
+        entries = [assistant([tool_use("Read", file_path=os.path.expanduser(
+            "~/.agent-knowledge/references/learnings-istio.md"))]) for _ in range(25)]
+        entries.append(assistant([tool_use(
+            "Bash", command='bd remember "x" --key harness/lesson/x')]))
+        rc, out, _ = run_gate(stop_payload(self.transcript("agent-uncited.jsonl", entries)))
+        self.assertEqual((rc, out), (0, ""))
+
     def test_trivial_read_only_worker_passes(self):
         path = self.transcript("agent-trivial.jsonl", [
             assistant([tool_use("Bash", command="echo %d" % i)]) for i in range(3)])

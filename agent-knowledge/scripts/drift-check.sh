@@ -275,7 +275,7 @@ def check_standard_routing():
     if not os.path.isfile(std):
     # The twin keeps the standard under core/protocols/, a deployed home beside the
     # learnings: check both before calling it missing.
-        alt = os.path.join(os.path.dirname(HARNESS_HOME), "core", "protocols", "code-quality.md")
+        alt = os.path.join(os.path.dirname(os.path.realpath(HARNESS_HOME)), "core", "protocols", "code-quality.md")
         if not os.path.isfile(alt):
             WARNINGS.append("DRIFT: code-quality.md missing at %s" % std)
             return

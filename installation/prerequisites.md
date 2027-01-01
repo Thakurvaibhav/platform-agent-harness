@@ -12,7 +12,6 @@ The harness depends on a small set of tools. Each link points to the upstream pr
 | Python 3 / `uv` / `pipx` | Runs hooks, validators, many CLIs. | <https://www.python.org/downloads/>, <https://docs.astral.sh/uv/>, <https://pipx.pypa.io/> |
 | **`bd`** (Beads) | Durable task ledger and memory substrate. | <https://github.com/steveyegge/beads> · see [`tools/bd/README.md`](../tools/bd/README.md) |
 | **`graphify`** | Repo knowledge graph for architecture and dependency questions. | <https://github.com/safishamsi/graphify> · see [`tools/graphify/README.md`](../tools/graphify/README.md) |
-| **`rtk`** | Compresses verbose CLI output to save tokens. | <https://github.com/rtk-ai/rtk> · see [`tools/rtk/README.md`](../tools/rtk/README.md) |
 
 ## Optional platform tools
 
@@ -26,6 +25,12 @@ The harness depends on a small set of tools. Each link points to the upstream pr
 | `pre-commit` | Local pre-commit hooks. | <https://pre-commit.com/#install> |
 | `gitleaks` | Secret scanning in the sanitization gate. | <https://github.com/gitleaks/gitleaks#installing> |
 | `trufflehog` | Alternative / additional secret scanner. | <https://github.com/trufflesecurity/trufflehog#installation> |
+
+## Optional session search
+
+| Tool | When to install | Upstream / install |
+| --- | --- | --- |
+| **`funes`** | You want agents to search earlier Claude Code and Codex sessions. Local only; read the privacy notes first. | <https://github.com/huggingface/funes> · see [`tools/funes/README.md`](../tools/funes/README.md) |
 
 ## Optional observability tools
 
@@ -63,7 +68,6 @@ yq --version
 python3 --version
 bd --version
 graphify --help
-rtk --help
 ```
 
 Optional:

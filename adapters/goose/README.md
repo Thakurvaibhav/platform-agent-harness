@@ -8,7 +8,6 @@ Goose loads project hints from `.goosehints` in the working directory and global
 | --- | --- | --- |
 | `templates/AGENTS.template.md` | `.goosehints` (and optionally `AGENTS.md`) | Primary hints file Goose appends to its system prompt. |
 | `core/protocols/safety-and-handoff.md` | append into `.goosehints` | Inline so it's always loaded. |
-| `core/protocols/rtk-command-policy.md` | append into `.goosehints` | Same. |
 | `core/agents/*.md` | `docs/agents/` | Referenced by link from `.goosehints`. |
 | `skills/*/SKILL.md` | `goose recipes` (under `~/.config/goose/recipes/`) or `docs/skills/` | Convert long playbooks to recipes for reuse. |
 
@@ -23,7 +22,6 @@ cp "$HARNESS"/core/agents/*.md             docs/agents/
 cp -R "$HARNESS"/skills/*                  docs/skills/
 
 cat "$HARNESS/core/protocols/safety-and-handoff.md"  >> .goosehints
-cat "$HARNESS/core/protocols/rtk-command-policy.md"  >> .goosehints
 ```
 
 For a global default:

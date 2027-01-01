@@ -37,3 +37,7 @@ Markdown-rendering traps and safe-edit mechanics for the Notion MCP (`notion-upd
 13. **Render chart PNGs before requesting Notion MCP upload URLs.** The observed `notion-create-file-upload` URLs expired after about 10 minutes. For a local HTML report, isolate each SVG panel with an injected script at a fixed window size and use Chrome `--headless=new --screenshot --force-device-scale-factor=2 --virtual-time-budget=<ms>`. Upload the finished files and immediately perform the planned `replace_content` operation.
 
 14. **Recover an image removed by Notion `replace_content` from page history without uploading it again.** In `notion-get-version-changes` or `notion-view-version`, find the old `file://` source's `attachment:<id>` and the old block ID in `permissionRecord`. Include `<image source="notion-file-block://<old-block-id>/<attachment-id>?space_id=<space>&name=<file>.png">` in the replacement. Notion copies the attachment into a new block. Check that `notion-get-file-download-urls` returns an empty unresolved list.
+
+## Added by the January 2027 sync
+
+15. **Refresh a chart on an existing Notion page by swapping the image source to `file-upload://<id>`.** Extends #13. Render the chart HTML with headless Chrome (`--force-device-scale-factor=2 --window-size=W,H --screenshot`), upload it with `notion-create-file-upload` plus one curl multipart POST, then swap the page's `<image source=...>` to `file-upload://<id>` through `update_content`. Captions are kept, and Notion assigns a new `notion-file-block` id.

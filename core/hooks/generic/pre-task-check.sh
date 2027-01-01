@@ -9,7 +9,7 @@
 set -u
 
 missing=()
-for t in git bd graphify rtk jq yq; do
+for t in git bd graphify jq yq; do
   command -v "$t" >/dev/null 2>&1 || missing+=("$t")
 done
 

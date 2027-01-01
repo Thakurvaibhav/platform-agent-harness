@@ -57,6 +57,7 @@ def blank_state():
         "rows": [],
         "groups": [],
         "error": "waiting for first run",
+        "light": None,
         "ts": 0.0,
         "last_success_ts": None,
         "last_rows": [],
@@ -64,8 +65,12 @@ def blank_state():
     }
 
 
-def failed(error):
-    return {"ok": False, "rows": [], "groups": [], "error": error}
+def failed(error, light=None):
+    return {"ok": False, "rows": [], "groups": [], "error": error, "light": light}
+
+
+def clean_light(value):
+    return value if value in ("ok", "crit") else None
 
 
 def read_meta(path):
@@ -202,11 +207,13 @@ def run_collector(panel, timeout):
     if not isinstance(payload, dict):
         return failed("stdout is not a JSON object")
     if payload.get("ok") is not True:
-        return failed(str(payload.get("error") or "collector reported failure"))
+        return failed(str(payload.get("error") or "collector reported failure"),
+                      clean_light(payload.get("light")))
     rows = payload.get("rows")
     return {"ok": True,
             "rows": rows if isinstance(rows, list) else [],
             "groups": clean_groups(panel["name"], payload.get("groups")),
+            "light": clean_light(payload.get("light")),
             "error": None}
 
 
@@ -216,6 +223,7 @@ def record(name, result):
         state = _states[name]
         state["ok"] = result["ok"]
         state["error"] = result["error"]
+        state["light"] = result["light"]
         state["ts"] = now
         state["rows"] = result["rows"]
         state["groups"] = result["groups"]
@@ -273,6 +281,7 @@ def build_data():
             "order": panel["order"],
             "ok": state["ok"],
             "error": state["error"],
+            "light": state.get("light"),
             "ts": state["ts"],
             "last_success_ts": state["last_success_ts"],
             "stale": stale,

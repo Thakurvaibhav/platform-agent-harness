@@ -31,27 +31,27 @@ Follow the **startup checklist** in [`core/protocols/bd-and-memory.md`](../proto
 
 The `gcx skills install --all` bundle ships 18 ready-to-use skills under `~/.agents/skills/`. See [`tools/gcx/README.md`](../../tools/gcx/README.md) for the catalog. Prefer the bundled skill over hand-rolling queries.
 
-Always pass `--agent -o json` for structured output. Prefix with `rtk` for token savings on read-only queries.
+Always pass `--agent -o json` for structured output.
 
 Key commands for this domain:
 
 ```bash
 # Validate alert rules are firing/pending as expected
-rtk gcx --agent alert rules list --state firing -o json
-rtk gcx --agent alert instances list --state firing -o json
+gcx --agent alert rules list --state firing -o json
+gcx --agent alert instances list --state firing -o json
 
 # Query metrics to validate PromQL expressions
-rtk gcx --agent metrics query -d <uid> '<promql>' --since 1h -o json
+gcx --agent metrics query -d <uid> '<promql>' --since 1h -o json
 
 # Query logs for debugging
-rtk gcx --agent logs query -d <uid> '{namespace="prod"} |= "error"' --since 30m -o json
+gcx --agent logs query -d <uid> '{namespace="prod"} |= "error"' --since 30m -o json
 
 # Knowledge Graph for entity health and anomaly insights
-rtk gcx --agent kg health --type Service --since 1h -o json
-rtk gcx --agent kg insights active --severity critical -o json
+gcx --agent kg health --type Service --since 1h -o json
+gcx --agent kg insights active --severity critical -o json
 
 # IRM OnCall for schedule and escalation checks
-rtk gcx --agent irm oncall schedules list -o json
+gcx --agent irm oncall schedules list -o json
 ```
 
 **Decision tree:** Grafana MCP first. If MCP returns empty/errors or lacks the endpoint (KG, Synth, AI Observability), use `gcx --agent` or the matching bundled skill.

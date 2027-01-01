@@ -11,7 +11,7 @@ The protocols and topic learnings hooks read live in the shared knowledge home [
 | Hook point | Purpose | Canonical protocol |
 | --- | --- | --- |
 | Session start | Run `bd prime` and load durable task / memory context. | [`core/protocols/bd-and-memory.md`](../core/protocols/bd-and-memory.md) |
-| Pre-tool use | Apply `native-tool` / `rtk-safe` / `raw-required` command policy. | [`core/protocols/rtk-command-policy.md`](../core/protocols/rtk-command-policy.md) |
+| User-prompt-submit + post-tool use | Restate the delegation rule and nudge a long inline investigation (`delegation-nudge.py`). Optional; Claude Code wiring is in [its adapter](../adapters/claude-code/README.md#delegation-nudge-optional). | [`core/protocols/delegation.md`](../core/protocols/delegation.md) |
 | Pre-compaction | Snapshot transcript into bd memory and per-task comments. | [`LIFECYCLE.md`](../LIFECYCLE.md) |
 | User-prompt-submit | Warn when context utilization passes `CTX_COMPACT_THRESHOLD`. | [`LIFECYCLE.md`](../LIFECYCLE.md) |
 | Subagent-stop + user-prompt-submit | Enforce + measure learning capture (`learning-gate.py`). | [`core/hooks/README.md`](../core/hooks/README.md) |
@@ -25,10 +25,10 @@ Do not commit runtime settings containing credentials or local paths.
 
 [`core/hooks/generic/learning-gate.py`](../core/hooks/generic/learning-gate.py) binds to two events:
 
-- **`SubagentStop`** — hard gate: blocks a sub-agent's stop **once** if it did substantive work (file edits, commits/PRs, or `tool_uses >= LEARN_TOOLUSE_MIN`) but persisted nothing (`bd remember` / `learn.sh` / a `learnings-*.md` or native-memory edit).
+- **`SubagentStop`**: hard gate, blocks a sub-agent's stop **once** if it did substantive work (file edits, commits/PRs, or at least `LEARN_TOOLUSE_READONLY` tool calls) but persisted nothing (`bd remember` / `learn.sh` / a `learnings-*.md` or native-memory edit).
 - **`UserPromptSubmit`** — soft, debounced nudge for the long-lived main session when work outpaces persistence by `LEARN_MAIN_GAP`.
 
-Both paths record usage telemetry under `${HARNESS_METRICS:-~/.agent-knowledge/metrics}`: per-file read counts (`learning-reads.json`/`.jsonl`, the primary signal) and per-entry `[learnings-<file>.md#<N>]` citation counts (`learning-usage.json`/`learning-citations.jsonl`). Consolidation uses these for ranking and gap-detection only — never for pruning. Env switches: `LEARN_GATE_DISABLE`, `LEARN_METRICS_DISABLE`, `LEARN_TOOLUSE_MIN` (default 8), `LEARN_MAIN_GAP` (default 2), `HARNESS_METRICS`. Map the two event names to your runtime's equivalents; the transcript parser targets Claude-Code-style JSONL and may need a small per-runtime tweak (see the hook's file header).
+Both paths record usage telemetry under `${HARNESS_METRICS:-~/.agent-knowledge/metrics}`: per-file read counts (`learning-reads.json`/`.jsonl`, the primary signal) and per-entry `[learnings-<file>.md#<N>]` citation counts (`learning-usage.json`/`learning-citations.jsonl`). Consolidation uses these for ranking and gap-detection only, never for pruning. Env switches: `LEARN_GATE_DISABLE`, `LEARN_METRICS_DISABLE`, `LEARN_TOOLUSE_READONLY` (default 20; the former name `LEARN_TOOLUSE_MIN` still works), `LEARN_MAIN_GAP` (default 2), `HARNESS_METRICS`. Map the two event names to your runtime's equivalents; the transcript parser targets Claude-Code-style JSONL and may need a small per-runtime tweak (see the hook's file header).
 
 ## Discipline gates (`discipline.py comment`, `discipline.py test`)
 

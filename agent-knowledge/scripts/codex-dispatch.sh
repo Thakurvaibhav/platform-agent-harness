@@ -37,7 +37,7 @@
 #     `bd prime` itself and the worker starts with no hive at all.
 #   - Replayed green: helm dep build (http + oci), helm template, gh pr view,
 #     gh pr diff, git clone, bd prime, bd memories, knowledge-search.sh, learn.sh,
-#     kubectl, gcloud auth list, rtk. The capture gate fires identically under
+#     kubectl, gcloud auth list. The capture gate fires identically under
 #     both modes (same prompt, controlled comparison).
 #
 # Fan-out (run several, each on a DISTINCT bd task, to avoid hive write races):
@@ -143,7 +143,6 @@ PREAMBLE="## Standard preamble
   core/protocols/code-quality.md before writing code. If this install keeps them
   elsewhere, they are under $KNOWLEDGE_HOME.
 - Search prior art: knowledge-search.sh <keywords>; cite [learnings-<file>.md#<N>].
-- Prefix verbose read-only shell with rtk. Never prefix mutating or piped commands.
 - Before finishing, persist non-obvious findings: bd remember \"<insight>\" --key <domain>/<category>/<topic>.
 - End with a concise result and a 'Verify by:' note."
 

@@ -26,12 +26,6 @@ hive. Act with corresponding care on destructive commands.
 If using the default `workspace-write` sandbox instead, add the `.beads` directory
 to writable roots and enable localhost TCP for the Dolt connection.
 
-## Token optimization (manual -- no auto-hook on Codex)
-
-`rtk` has no Codex hook processor, so it is NOT auto-applied. Manually prefix
-verbose read-only commands: `rtk git status`, `rtk git diff`, `rtk helm template`,
-`rtk kubectl get`, `rtk gh pr view`. Never prefix mutating or piped commands.
-
 ## Subagents / fan-out (parity via `codex exec`)
 
 Codex has no native subagent type. To delegate or fan out, spawn headless workers:

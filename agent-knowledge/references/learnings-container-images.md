@@ -176,3 +176,7 @@ Numbered, append-only. **Update the existing entry — never duplicate.**
 ## Added by consolidation pass 16 (2026-12-20)
 
 78. **A push-only ECR role can publish a SOCI v2 conversion with crane, but the destination digest changes.** In go-containerregistry v0.22.1, `pkg/v1/remote/pusher.go` `manifestExists` treats a 403 from manifest HEAD as a missing manifest, so `crane push` and the destination side of `crane copy` work without `ecr:BatchGetImage`. SOCI snapshotter v0.16.1 sets `refers=nil` for V2 in `soci/soci_index.go`, skipping the subject-driven referrers fallback-tag GET. `soci convert --standalone` copies the input layout into `os.TempDir()` and wraps a single-manifest image in a new OCI index with a rewritten OCI manifest. Resolve the published digest before pinning it.
+
+## Added by the January 2027 sync
+
+79. **Mirroring a buildx image with a push-only ECR role fails on provenance attestations; build with `--provenance=false`.** Extends #14 and #78. buildx multi-arch images carry attestation manifests with a subject, so `crane copy` calls the ECR `/referrers` API, which needs `ecr:BatchGetImage`. A push-only role gets DENIED after the layers have already pushed. A 403 on the very first run can have a different cause: the ECR repository does not exist yet.

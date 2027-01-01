@@ -66,8 +66,6 @@ gcx --agent slo definitions status <slo-id> -o json
 gcx --agent kg health --type Service --since 1h -o json
 ```
 
-Prefix with `rtk` for read-only queries.
-
 ## RCA pattern
 
 1. Start with the alert or symptom.

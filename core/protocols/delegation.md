@@ -12,13 +12,39 @@
 | ArgoCD applications, per-cluster values, GitOps enablement | `argocd-engineer` |
 | CI workflows, alerts, dashboards, observability | `platform-engineer` |
 | Post-PR review, fix, CI feedback | `pr-reviewer` |
+| Read-only investigation of live systems: any "why", "is it" or "what is needed" question, or a firing alert | `alert-investigator` |
 | General-purpose engineering: code exploration, research, analysis, parallel file edits, validation, Q&A, report generation | `general-engineer` |
+
+## Investigations go out at the start (main session)
+
+Decide when the message arrives, not after ten calls. This is standing approval to start read-only work, so do not ask first.
+
+- **A question that needs more than about 3 lookups** goes to brief read-only agents: one per independent cause, system or target, 2 to 4 of them, launched in **one message**. A question with a single thread still goes out, to one agent. A first snapshot to write the brief is fine; following the trail yourself is not. Live systems go to `alert-investigator` in question mode, code and docs to `general-engineer`.
+- **Watching something over time** (CI, a rollout, a queue) goes to one background agent with explicit pass and fail checks. The main session stays available.
+- **The main session adjudicates.** Ask for the answer, the evidence and what was ruled out, never raw output. Re-check the one deciding fact yourself before stating a cause or proposing a production change.
+- **Approvals are unchanged.** This covers read-only work. Merges, applies, deletes, production changes and the go-ahead on a design still wait for the human, and one code change stays with one worker.
+
+### The short investigation brief
+
+Use this instead of the full dispatch prompt below, and keep it under about 25 lines: the question, the exact target (context, namespace, time window), what is already known, which sibling questions other agents hold, then:
+
+```markdown
+Question mode. Limit: 4 minutes or 15 tool calls, then report what you have and list open threads.
+Read-only. Do not dispatch further workers. Run agent-knowledge/scripts/knowledge-search.sh <keywords>
+once for prior art and cite what you use; skip the full startup checklist. Never open runtime settings
+or credential files. Return the answer with your confidence, the deciding evidence, what was ruled out
+and what is undetermined, in at most 30 lines.
+```
+
+### The nudge is a weak backstop
+
+[`core/hooks/generic/delegation-nudge.py`](../hooks/generic/delegation-nudge.py) (opt-in) restates this rule with each prompt and speaks up after every 6 direct lookups with no handoff. It never blocks. **The written rule does most of the work:** in one week the nudge fired in 16 turns and 2 of those led to a handoff. Put the rule in your instruction file first, and treat the hook as optional. Before and after numbers: [`docs/evidence.md`](../../docs/evidence.md).
 
 ## When NOT to delegate
 
 Do the work directly when:
 
-1. No sub-agent matches.
+1. No sub-agent matches, or the answer is about 3 lookups away.
 2. The change is trivial (one file, less than ~2 minutes).
 3. A previous sub-agent already failed or timed out on the same task in this session.
 4. The operation requires `rm -rf` or other deletion the orchestrator must execute itself. Sub-agents are typically blocked from destructive shell verbs by the runtime's risk gate. Use `git rm -r` as a safer alternative when applicable.

@@ -259,6 +259,7 @@
     <ol class="rail rail-dispatch">
     <li><a href="#protocols">What an agent reads first</a></li>
     <li><a href="#decomposition">Splitting the work</a></li>
+    <li><a href="#investigations">Who does the digging</a></li>
     </ol>
     <ol class="rail rail-review">
     <li><a href="#review">Two independent lenses</a></li>
@@ -268,6 +269,7 @@
     <li><a href="#memory">Where knowledge lives</a></li>
     <li><a href="#wiki">Making it findable</a></li>
     <li><a href="#consolidation">Keeping it true</a></li>
+    <li><a href="#sessions">Past sessions, and machines</a></li>
     <li><a href="#context">Why it scales</a></li>
     </ol>
     <ol class="rail rail-adopt">
@@ -324,6 +326,8 @@
   <ul class="bul">
     <li><b>Knowledge outlives the session</b> and stays findable, or it may as well not exist.</li>
     <li><b>Work splits across specialists</b> without any one of them drowning in context.</li>
+    <li><b>The main session stays free.</b> Investigations go to read-only agents at the start, several at once. <a href="#investigations">How it works, and what it changed</a>.</li>
+    <li><b>Old conversations can be searched,</b> so an agent looks up why something was dropped before it asks you again. <a href="#sessions">Optional, and local only</a>.</li>
     <li><b>Every change is checked</b> by a second model that never saw the first one's conclusions.</li>
   </ul>
   <p class="note">This is a setup layer over tools that already exist, not a replacement for them. The accumulated knowledge happens to be Kubernetes platform work, because that is the work; the machinery underneath has nothing specific to it.</p>
@@ -456,7 +460,7 @@
 </section>
 </div>
 
-<div class="pane" id="p-dispatch" data-sections="protocols decomposition">
+<div class="pane" id="p-dispatch" data-sections="protocols decomposition investigations">
 <section id="protocols">
   <div class="eyebrow">How an agent knows any of this</div>
   <h2>One file is loaded at birth</h2>
@@ -519,6 +523,31 @@
 
   <p class="note">Wide, repetitive work takes the other shape. The same playbook against twenty clusters is twenty independent units fanned out at once, capped at around ten concurrent workers. Running a dependent chain in parallel is the most common way this goes wrong.</p>
 </section>
+
+<section id="investigations">
+  <div class="eyebrow">Who does the digging</div>
+  <h2>Investigations leave at the start</h2>
+  <p class="sub">A question that needs more than about three lookups goes to read-only agents when it arrives, not after ten calls: one agent per independent cause, two to four of them, launched together.</p>
+
+  <ul class="bul">
+    <li><b>A short brief.</b> The question, the exact target, what is already known, and who holds the sibling questions. The investigator is asked to stop at about four minutes or fifteen tool calls and report what it has.</li>
+    <li><b>Watching is delegated too.</b> CI, a rollout or a queue gets one background agent with pass and fail checks.</li>
+    <li><b>The main session decides.</b> It re-checks the one deciding fact itself. Merges, applies and production changes still wait for you.</li>
+  </ul>
+
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Per message from the user</th><th>Two weeks before</th><th>One week after</th></tr></thead>
+      <tbody>
+        <tr><td>Lookups done in the main session</td><td class="num">2.9</td><td class="num">2.2</td></tr>
+        <tr><td>Launched two or more agents</td><td class="num">3.5%</td><td class="num">7.1%</td></tr>
+        <tr><td>Turns with 6 or more lookups and nothing handed off</td><td class="num">13%</td><td class="num">8.2%</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="note">One user, and a quiet week after. The written rule does most of the work. An opt-in hook repeats it and nudges, but it is a weak backstop: it fired in 16 turns and 2 led to a handoff. Agents also cost more per question than answering inline. <a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/docs/evidence.md#handing-investigations-to-agents-by-default">All the numbers and their limits</a>, and <a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/core/protocols/delegation.md">the rule itself</a>.</p>
+</section>
 </div>
 
 <div class="pane" id="p-review" data-sections="review enforcement">
@@ -572,7 +601,7 @@
         <tr><td class="ag">test gate</td><td>No function docstring over 13 lines. Added test volume within a budget scaled to the change.</td><td class="num">exit 1</td></tr>
         <tr><td class="ag">render matrix</td><td>Chart changes rendered across every cluster, diffed against the merge base.</td><td class="num">blocking</td></tr>
         <tr><td class="ag">capture gate</td><td>A specialist that did real work and recorded nothing is stopped.</td><td class="num">blocks</td></tr>
-        <tr><td class="ag">output rewrite</td><td>Eligible read-only commands compressed before they run.</td><td class="num">automatic</td></tr>
+        <tr><td class="ag">delegation nudge</td><td>A long run of direct lookups with nothing handed off gets a reminder. Opt-in.</td><td class="num">reminds</td></tr>
         <tr><td class="ag">drift check</td><td>Stale graphs, store over threshold, distillation overdue.</td><td class="num">warns</td></tr>
       </tbody>
     </table>
@@ -590,11 +619,11 @@
     </table>
   </div>
 
-  <p class="note">Roughly <b>4,200 lines of code against 9,800 lines of prose</b>, plus 1,400 lines of tests (tracked <code>.py</code> and <code>.sh</code> under <code>core/</code> and <code>agent-knowledge/scripts/</code>, against tracked <code>.md</code> outside the corpus). The split is deliberate: a rule belongs in prose only if it is short enough to survive attention decay, and anything longer should become a count a script can check. <b>The written-down half does not reliably fire.</b> Measured reading in the first week of a new estate was two file reads and zero citations. When a documented rule keeps being broken, the fix is the enforcement point rather than the wording.</p>
+  <p class="note">Roughly <b>4,300 lines of code against 10,300 lines of prose</b>, plus 2,200 lines of tests (tracked <code>.py</code> and <code>.sh</code> under <code>core/</code> and <code>agent-knowledge/scripts/</code>, against tracked <code>.md</code> outside the corpus). The split is deliberate: a rule belongs in prose only if it is short enough to survive attention decay, and anything longer should become a count a script can check. <b>The written-down half does not reliably fire.</b> Measured reading in the first week of a new estate was two file reads and zero citations. When a documented rule keeps being broken, the fix is the enforcement point rather than the wording.</p>
 </section>
 </div>
 
-<div class="pane" id="p-memory" data-sections="memory wiki consolidation context">
+<div class="pane" id="p-memory" data-sections="memory wiki consolidation sessions context">
 <section id="memory">
   <div class="eyebrow">Where knowledge lives</div>
   <h2>One store, two jobs</h2>
@@ -731,6 +760,20 @@
   <p class="note">Cadence decides the cost. At around a hundred entries this is one agent and an hour. A backlog of seven hundred once took thirteen agents and most of a day. Growth is the system working, so the fix is running the pass more often rather than capturing less.</p>
 </section>
 
+<section id="sessions">
+  <div class="eyebrow">Past sessions, and several machines</div>
+  <h2>The notes hold lessons, old sessions hold reasons</h2>
+  <div class="body">
+    <p>"Why did we drop that?" is rarely in the notes, because nobody thought to keep it. With the optional <a href="https://github.com/huggingface/funes">funes</a>, agents search your past Claude Code and Codex sessions in plain language, on your own machine, before asking you for context you already gave.</p>
+  </div>
+  <ul class="bul">
+    <li><b>A hit is a record, not the truth.</b> A later session may have reversed it, so the newest wins and live state gets checked.</li>
+    <li><b>Not a ritual.</b> Agents search when an earlier session could change what they do, not before every step.</li>
+    <li><b>Keep the index private.</b> It is not redacted: a credential that once appeared in a session can be read back. It stays out of backups and sync, and is never published.</li>
+  </ul>
+  <p class="note">In a 50-question test with two blind graders, agents using funes got 46 and 42 fully right, against 43 and 39 with a small search script. That margin is small. <a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/tools/funes/README.md">Install, privacy and removal</a>. Working on more than one machine? <a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/installation/several-machines.md">Several machines, one brain</a>: notes in a private repo with one writer, one shared memory server that fails loudly instead of splitting, and sessions that never leave the machine they ran on.</p>
+</section>
+
 <section id="context">
   <div class="eyebrow">Why it scales</div>
   <h2>Context is the budget that runs out</h2>
@@ -785,7 +828,7 @@
   </div>
   <p class="note">Measured, and not the first time. An earlier estate reached 774&nbsp;KB, about 193k tokens, injected into every worker. <b>The detail that settles it:</b> two entries already held a lesson that a later change then re-learned across three correction commits. The knowledge was there and went unused, because dumping all of it crowded out the context needed to read the file being edited. Auto-loading everything is why nothing gets used.</p>
 
-  <p class="note">Two smaller savings compound quietly. Verbose read-only commands are rewritten before they run by <a href="https://github.com/rtk-ai/rtk">rtk</a>, compressing output by 60 to 90 percent; nobody has to remember, because it is a hook rather than a habit, and mutating or piped commands are never touched. Architecture questions go to a <a href="https://github.com/safishamsi/graphify">Graphify</a> repo graph instead of linear file reads, which is worth roughly two orders of magnitude on "what calls this".</p>
+  <p class="note">A smaller saving compounds quietly. Architecture questions go to a <a href="https://github.com/safishamsi/graphify">Graphify</a> repo graph instead of linear file reads, which is worth roughly two orders of magnitude on "what calls this".</p>
 </section>
 </div>
 
@@ -859,9 +902,9 @@
       <thead><tr><th>Panel</th><th>What it shows</th></tr></thead>
       <tbody>
         <tr><td class="ag">In flight</td><td>Your open PRs: a failing required check, changes requested, conflicts, ready to merge, no human review after three days. Ready means approved, not a draft, checks green and mergeable, all four.</td></tr>
-        <tr><td class="ag">bd bench</td><td>The task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles.</td></tr>
+        <tr><td class="ag">bd bench</td><td>The task graph: in-progress work with its epic and subtasks; Ready, Blocked, Deferred and Closed behind toggles. A green or red light says whether the store is answering.</td></tr>
         <tr><td class="ag">My tickets</td><td>Linear issues assigned to you. Only Urgent claims the summary line.</td></tr>
-        <tr><td class="ag">Harness health</td><td>Hive size against the consolidation threshold, drift warnings, weak searches, docs never read.</td></tr>
+        <tr><td class="ag">Harness</td><td>One "All healthy" line, or what needs fixing: consolidation overdue, setup drift, sessions not indexed, notes searches that miss.</td></tr>
         <tr><td class="ag">Cloud auth</td><td>gcloud and AWS SSO expiry, read from cached files only.</td></tr>
       </tbody>
     </table>
@@ -879,10 +922,12 @@
 <section id="start">
   <div class="eyebrow">Next step</div>
   <h2>Adopting it is five steps against a repo you already have</h2>
-  <p class="sub">There is no framework to build on. Three small tools get installed, one instruction contract is copied into your infra repo, and your runtime is pointed at it.</p>
+  <p class="sub">There is no framework to build on. Two small tools get installed, one instruction contract is copied into your infra repo, and your runtime is pointed at it.</p>
   <ul class="bul">
     <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness">The repository</a></b> &mdash; agent roles, protocols, skills, hooks, and wiring for six CLI runtimes.</li>
-    <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness#5-minute-adoption">Five-minute adoption</a></b> &mdash; the three tools to install, where the instruction contract goes, and the per-runtime mapping.</li>
+    <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness#quickstart">Five-minute adoption</a></b> &mdash; the two tools to install, where the instruction contract goes, and the per-runtime mapping.</li>
+    <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/tools/funes/README.md">Optional: search past sessions</a></b> with funes, on your own machine.</li>
+    <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/installation/several-machines.md">Optional: several machines, one brain</a></b>, for when one laptop is not enough.</li>
     <li><b><a href="https://github.com/Thakurvaibhav/platform-agent-harness/blob/main/docs/evidence.md">Where the numbers come from</a></b> &mdash; measurements quoted verbatim from the corpus with citations you can open, including the ones that say a claim is unmeasurable at the sample size it was taken from.</li>
   </ul>
 </section>
